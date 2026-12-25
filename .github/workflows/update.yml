@@ -10,42 +10,42 @@ on:
         description: 'Only test the commentary search on the Adelaide Test. Changes nothing on the page.'
         type: boolean
         default: false
+      handover:
+        description: 'Used by the workflow itself to carry on after five hours. Leave unticked.'
+        type: boolean
+        default: false
   schedule:
-    # Checks every 5 minutes, 9am to 6:59pm Melbourne time, 26 to 30 December.
-    # The script updates half-hourly from 9am, then every 5 minutes from 10:25am to 6:10pm.
-    # CricketData is not used until 10:30am.
-    - cron: '2-57/5 22-23 25-29 12 *'
-    - cron: '2-57/5 0-7 26-30 12 *'
+    # Any one of these is enough. The first to fire waits for 9am Melbourne time, then keeps
+    # updating until 6:10pm (scripts/loop.sh). The rest queue up as a backup and stop once play is over.
+    - cron: '7,22,37,52 18-23 25-29 12 *'
+    - cron: '7,22,37,52 0-6 26-30 12 *'
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: update-match
   cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 340
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      CRICKETDATA_KEY: ${{ secrets.CRICKETDATA_KEY }}
+      DAILY_CAP: '100'
     steps:
       - uses: actions/checkout@v5
-      - name: Get the last update
-        run: |
-          mkdir -p live
-          if git fetch --depth=1 origin live; then git show FETCH_HEAD:live.json > live/live.json || rm -f live/live.json; fi
-      - name: Look up the match
+      - name: Test only
+        if: inputs.try_quiz || inputs.try_field
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          CRICKETDATA_KEY: ${{ secrets.CRICKETDATA_KEY }}
           TRY_QUIZ: ${{ inputs.try_quiz }}
           TRY_FIELD: ${{ inputs.try_field }}
-          DAILY_CAP: '100'
-        run: node scripts/update.mjs
-      - name: Send it out
-        run: |
-          [ -f live/live.json ] || exit 0
-          if git show FETCH_HEAD:live.json 2>/dev/null | cmp -s - live/live.json; then exit 0; fi
-          cp vercel.json live/
-          cd live
-          git init -q -b live
-          git add live.json vercel.json
-          git -c user.name='match-bot' -c user.email='actions@users.noreply.github.com' commit -qm 'Live update'
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live
+        run: mkdir -p live && node scripts/update.mjs
+      - name: Update all day
+        if: ${{ !inputs.try_quiz && !inputs.try_field }}
+        env:
+          EVENT: ${{ inputs.handover && 'loop' || github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          PUSH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          NEXT: https://api.github.com/repos/${{ github.repository }}/actions/workflows/update.yml/dispatches
+        run: bash scripts/loop.sh
