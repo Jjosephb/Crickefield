@@ -11,6 +11,7 @@ export default async function handler(req, res) {
   try {
     const polls = await current();
     if (req.method === 'GET') {
+      if (!polls.length) await redis([['PING']]); // proves the store answers before any poll exists
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10');
       return res.status(200).json({ on: true, votes: await totals(polls) });
     }
