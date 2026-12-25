@@ -1,16 +1,24 @@
 // Hands every viewer the same saved update. No AI runs here and nothing can be written.
 const owner = process.env.VERCEL_GIT_REPO_OWNER || 'Jjosephb';
 const repo = process.env.VERCEL_GIT_REPO_SLUG || 'Crickefield';
+const get = url => fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+
+// GitHub serves files by branch name from a cache that can be many minutes old.
+// So ask git which commit the branch is on now, then fetch that exact commit.
+async function latest() {
+  const r = await get(`https://github.com/${owner}/${repo}.git/info/refs?service=git-upload-pack`);
+  if (!r.ok) throw new Error('refs ' + r.status);
+  return (await r.text()).match(/([0-9a-f]{40}) refs\/heads\/live\n/)?.[1];
+}
 export default async function handler(req, res) {
   try {
-    const r = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/live/live.json?t=${Math.floor(Date.now() / 45e3)}`, { signal: AbortSignal.timeout(8000) });
-    if (r.status === 404) {
-      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30');
-      return res.status(200).json({});
-    }
-    if (!r.ok) throw 0;
-    const { id, at, r: match } = await r.json();
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
+    let ref = 'live', exact = false;
+    try { const sha = await latest(); if (sha) { ref = sha; exact = true; } } catch {}
+    const r = await get(`https://raw.githubusercontent.com/${owner}/${repo}/${ref}/live.json`);
+    if (!r.ok && r.status !== 404) throw 0;
+    const { id, at, r: match } = r.ok ? await r.json() : {};
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20');
+    res.setHeader('X-Source', exact ? 'exact' : 'branch');
     return res.status(200).json({ id, at, r: match });
   } catch {
     res.setHeader('Cache-Control', 'no-store');
