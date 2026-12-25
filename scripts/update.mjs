@@ -1,5 +1,6 @@
 // Looks up the match with OpenAI, checks the answer and writes live/live.json.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { polls } from '../lib/polls.mjs';
 
 const CAP = Number(process.env.DAILY_CAP || 100);
 const MODEL = process.env.OPENAI_MODEL || 'gpt-6.1-terra';
@@ -172,6 +173,7 @@ try {
   else if (!r.found) note = 'No score found';
   else if (total(r) < total(old.r) && (old.behind || 0) < 2) { next.behind = (old.behind || 0) + 1; note = 'Older than what we already have, kept the newer score'; }
   else { next.r = r; next.id = now.getTime().toString(36); next.at = now.getTime(); next.behind = 0; note = `Updated${card ? ' with CricketData' : ''}: ` + r.status;
+    try { next.polls = polls(r, old.polls, now.getTime()); } catch (e) { console.log('::warning::Polls: ' + e.message); }
     if (r.innings.length) next.hist = [...hour, { t: now.getTime(), innings: r.innings.map(i => ({ team: i.team, runs: i.runs, wickets: i.wickets, overs: i.overs, batters: i.batting.filter(b => b.balls || b.out).map(b => `${b.name} ${b.runs}${b.out ? ' out ' + b.how : ' not out'}`) })), call: r.call }];
     if (quizDue && goodQuiz(quiz)) { next.quiz = { id: next.id, at: now.getTime(), balls: total(r), title: quiz.title, questions: quiz.questions }; note += ' + new quiz'; }
     else if (quizDue) note += ' (quiz rejected, will retry)';

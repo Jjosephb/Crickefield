@@ -9,6 +9,8 @@ A live cartoon field map for the 2026 Boxing Day Test, explained for people new 
 
 Once an hour during play, the same update also writes a quiz about the last hour. The games run in the page and use no AI.
 
+`lib/polls.mjs` makes and settles prediction polls from the scorecard. `api/vote.js` stores votes. Polls stay hidden until an Upstash Redis store is connected in Vercel (Storage tab).
+
 ## Set up
 
 1. Settings > Secrets and variables > Actions > New repository secret. Name `OPENAI_API_KEY`.
