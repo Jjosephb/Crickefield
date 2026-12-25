@@ -134,11 +134,14 @@ async function feed() {
 function setting(r, prev) {
   const k = r.innings.length - 1, inn = r.innings[k]; if (!inn) return null;
   const b = balls(inn.overs), f = r.fieldNow || {}, seen = new Set();
+  const ov = String(f.over || '').match(/\d{1,3}(\.\d)?/)?.[0];
   let pos = (f.positions || []).filter(p => POS.includes(p.position) && !seen.has(p.position) && seen.add(p.position));
   ['first slip', 'second slip', 'third slip'].slice(0, Math.max(0, Math.min(3, f.slips || 0))).forEach(p => { if (!seen.has(p)) { seen.add(p); pos.push({ position: p, name: '' }); } });
+  if (seen.has('third slip') && !seen.has('second slip')) { seen.add('second slip'); pos.push({ position: 'second slip', name: '' }); }
+  if (seen.has('second slip') && !seen.has('first slip')) pos.push({ position: 'first slip', name: '' }); // nobody stands at second without a first
   if (f.slips === 0) pos = pos.filter(p => !/slip/.test(p.position) || p.position === 'leg slip');
-  const at = balls(f.over || inn.overs), useful = f.sure !== 'low' && f.clue && (pos.length || f.style !== 'unknown') && b - at <= 48 && at <= b + 6;
-  if (useful) return { inn: k, balls: Math.min(at, b), over: String(f.over || inn.overs).slice(0, 6), bowler: String(f.bowler || '').slice(0, 40), style: f.style, slips: f.slips, positions: pos.slice(0, 9), clue: plain(String(f.clue)).slice(0, 140) };
+  const at = balls(ov || inn.overs), useful = f.sure !== 'low' && f.clue && (pos.length || f.style !== 'unknown') && b - at <= 48 && at <= b + 6;
+  if (useful) return { inn: k, balls: Math.min(at, b), over: ov || inn.overs, bowler: String(f.bowler || '').slice(0, 40), style: f.style, slips: f.slips, positions: pos.slice(0, 9), clue: plain(String(f.clue)).slice(0, 140) };
   return prev && prev.inn === k && b - prev.balls <= 72 ? prev : null;
 }
 const card = TRY ? { status: 'Day 1', innings: [{ team: 'NZ', runs: 96, wickets: 2, overs: '28.0', batting: [{ name: 'Tom Latham', runs: 41, balls: 80, fours: 5, sixes: 0, out: false, how: 'not out' }, { name: 'Devon Conway', runs: 22, balls: 40, fours: 3, sixes: 0, out: true, how: 'c Carey b Boland' }, { name: 'Henry Nicholls', runs: 12, balls: 25, fours: 1, sixes: 0, out: true, how: 'b Cummins' }], bowling: [{ name: 'Scott Boland', overs: '9.0', maidens: 3, runs: 21, wickets: 1 }, { name: 'Pat Cummins', overs: '8.0', maidens: 1, runs: 27, wickets: 1 }] }] } : await feed();
@@ -156,7 +159,7 @@ const TRY_FIELD = process.env.TRY_FIELD === 'true';
 const digDue = TRY_FIELD || (ballsBowled && now - (old.day === day ? old.dug || 0 : 0) >= 27 * 60e3);
 const digAsk = `
 
-This time, look especially hard for the field. After finding the score, search separately for the ball-by-ball text commentary and live blogs of the current session (ESPNcricinfo, Cricbuzz, cricket.com.au, ABC, The Guardian), open the most recent page you can, and read the last 5 to 10 overs for every mention of where fielders are. A wrong or old position is worse than none.`;
+This time, look especially hard for the field. After finding the score, do at least three separate searches and open the pages: 1. Cricbuzz live commentary for this match (cricbuzz.com, live-cricket-scores or live-cricket-full-commentary). 2. the ABC News live blog for this day's play (abc.net.au). 3. ESPNcricinfo ball-by-ball commentary, then the cricket.com.au or Guardian live blog. ${old.src ? `This page worked last time, so open it first: ${old.src}. ` : ''}Read the last 5 to 10 overs for every mention of where fielders are, including who took or dropped a catch and where, and gaps or men the batter picked out. Don't stop at the first page that has only a score or preview. A wrong or old position is worse than none.`;
 const quizAsk = `
 
 quiz: exactly 5 multiple-choice questions about the last hour of play, for beginners, friendly and fun. Work only from the records below and the current scorecard. Every question must have one answer that those figures clearly prove: runs added, wickets lost, who is batting, who got a wicket, the biggest scorer and so on. Work out any difference carefully. No opinions, no predictions and nothing you can't prove. options: exactly 4 different short options, with believable wrong ones. answer: the position of the right option, counting from 0. why: one plain sentence that gives the figures and explains any cricket word. title: up to 6 words.
@@ -190,7 +193,14 @@ try {
   if (bad) note = 'Rejected: ' + bad;
   else if (!r.found) note = 'No score found';
   else if (total(r) < total(old.r) && (old.behind || 0) < 2) { next.behind = (old.behind || 0) + 1; note = 'Older than what we already have, kept the newer score'; }
-  else { next.setting = setting(r, old.setting); r.setting = next.setting; delete r.fieldNow; if (digDue) next.dug = now.getTime(); next.r = r; next.id = now.getTime().toString(36); next.at = now.getTime(); next.behind = 0; note = `Updated${card ? ' with CricketData' : ''}: ` + r.status;
+  else { next.setting = setting(r, old.setting); r.setting = next.setting; delete r.fieldNow; if (digDue) {
+      // Nothing useful? Look again in about ten minutes rather than half an hour.
+      const fresh = next.setting && next.setting !== old.setting;
+      next.dug = now.getTime() - (fresh ? 0 : 18 * 60e3);
+      note = fresh ? `Field found at over ${next.setting.over}. ` : 'No field in the commentary. ';
+      const src = (r.sources || []).find(u => /^https:\/\/\S*(cricbuzz\.com\/live|abc\.net\.au\/news\/\S*live|espncricinfo\.com\/\S*commentary|theguardian\.com\/sport\/live)/.test(u));
+      if (src && fresh) next.src = src.slice(0, 200);
+    } next.r = r; next.id = now.getTime().toString(36); next.at = now.getTime(); next.behind = 0; note += `Updated${card ? ' with CricketData' : ''}: ` + r.status;
     try { next.polls = polls(r, old.polls, now.getTime()); } catch (e) { console.log('::warning::Polls: ' + e.message); }
     if (r.innings.length) next.hist = [...hour, { t: now.getTime(), innings: r.innings.map(i => ({ team: i.team, runs: i.runs, wickets: i.wickets, overs: i.overs, batters: i.batting.filter(b => b.balls || b.out).map(b => `${b.name} ${b.runs}${b.out ? ' out ' + b.how : ' not out'}`) })), call: r.call }];
     if (quizDue && goodQuiz(quiz)) { next.quiz = { id: next.id, at: now.getTime(), balls: total(r), title: quiz.title, questions: quiz.questions }; note += ' + new quiz'; }
