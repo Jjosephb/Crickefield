@@ -5,7 +5,7 @@ A live cartoon field map for the 2026 Boxing Day Test, explained for people new 
 - `index.html`: the page everyone sees. View only.
 - `api/state.js`: hands out the latest saved update.
 - `scripts/update.mjs`: looks up the match with OpenAI and saves the result.
-- `.github/workflows/update.yml`: runs that about every 5 minutes during play. Capped at 100 a day.
+- `.github/workflows/update.yml`: runs that half-hourly from 9am, then about every 5 minutes from 10:25am. Capped at 100 a day.
 
 ## Set up
 

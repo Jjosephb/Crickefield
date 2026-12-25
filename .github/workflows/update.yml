@@ -2,9 +2,10 @@ name: Update the match
 on:
   workflow_dispatch:
   schedule:
-    # Every 5 minutes, 10am to 6:59pm Melbourne time, 26 to 30 December.
-    # The script itself only calls OpenAI from 10:25am to 6:10pm.
-    - cron: '2-57/5 23 25-29 12 *'
+    # Checks every 5 minutes, 9am to 6:59pm Melbourne time, 26 to 30 December.
+    # The script updates half-hourly from 9am, then every 5 minutes from 10:25am to 6:10pm.
+    # CricketData is not used until 10:30am.
+    - cron: '2-57/5 22-23 25-29 12 *'
     - cron: '2-57/5 0-7 26-30 12 *'
 permissions:
   contents: write

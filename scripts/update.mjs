@@ -10,7 +10,9 @@ const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
 const now = new Date(Number(process.env.TEST_NOW) || Date.now());
 const mel = new Date(now.getTime() + 11 * 3600e3); // Melbourne daylight time
 const day = mel.toISOString().slice(0, 10), mins = mel.getUTCHours() * 60 + mel.getUTCMinutes();
-const playing = day >= '2026-12-26' && day <= '2026-12-30' && mins >= 625 && mins <= 1090;
+const playing = day >= '2026-12-26' && day <= '2026-12-30' && mins >= 540 && mins <= 1090; // 9am to 6:10pm
+const early = mins < 625;            // before 10:25am, only every half hour
+const ballsBowled = playing && mins >= 630; // CricketData waits for the 10:30am start
 const quit = m => { console.log(m); process.exit(0); };
 
 if (!playing && !manual) quit('Outside playing hours, nothing to do.');
@@ -19,6 +21,7 @@ if (!process.env.OPENAI_API_KEY) quit('::warning::Add the OPENAI_API_KEY secret 
 let old = {};
 try { old = JSON.parse(await readFile(FILE, 'utf8')); } catch {}
 const used = old.day === day ? old.used || 0 : 0;
+if (early && !manual && old.day === day && now - (old.tried || 0) < 27 * 60e3) quit('Before play, updating every half hour. Not due yet.');
 if (used >= CAP) quit(`::warning::Daily cap of ${CAP} reached.`);
 
 const POS = ['first slip','second slip','third slip','gully','point','cover','extra cover','mid-off','mid-on','midwicket','short midwicket','square leg','backward square leg','fine leg','third','deep point','deep cover','long-off','long-on','deep midwicket','deep square leg','long leg','short leg','silly point','leg slip'];
@@ -60,7 +63,7 @@ function sound(r) {
   return '';
 }
 
-const next = { ...old, day, used: used + 1, hits: old.day === day ? old.hits || 0 : 0 };
+const next = { ...old, day, tried: now.getTime(), used: used + 1, hits: old.day === day ? old.hits || 0 : 0 };
 let note = '';
 
 // Optional: official figures from CricketData. If anything goes wrong here, the web search carries on alone.
@@ -77,6 +80,7 @@ async function hit(path) {
 }
 async function feed() {
   if (!process.env.CRICKETDATA_KEY) return null;
+  if (!ballsBowled) { console.log('CricketData: waiting for play to start at 10:30am'); return null; }
   try {
     if (!next.match) {
       const ours = m => {
@@ -106,7 +110,6 @@ async function feed() {
     catch (e) {
       // No full scorecard: the basic match record still has the score.
       console.log('CricketData: scorecard ' + e.message);
-      if (!playing) return null;
       d = await hit('match_info?id=' + encodeURIComponent(next.match));
     }
     const n = v => Math.max(0, Math.floor(Number(v) || 0));
