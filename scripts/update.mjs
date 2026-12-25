@@ -72,7 +72,7 @@ async function hit(path) {
   let j;
   try { j = await (await fetch(`${FEED}/${path}&apikey=${encodeURIComponent(process.env.CRICKETDATA_KEY)}`, { signal: AbortSignal.timeout(15e3) })).json(); }
   catch { throw new Error('no usable answer'); }
-  if (j.status !== 'success') throw new Error('request refused, check the key and allowance');
+  if (j.status !== 'success') throw new Error('request refused: ' + String(j.reason || j.message || 'no reason given').replaceAll(process.env.CRICKETDATA_KEY, '(key)').slice(0, 160));
   return j.data;
 }
 async function feed() {
@@ -101,7 +101,14 @@ async function feed() {
       console.log('CricketData: found ' + m.name);
       next.match = m.id;
     }
-    const d = await hit('match_scorecard?id=' + encodeURIComponent(next.match));
+    let d;
+    try { d = await hit('match_scorecard?id=' + encodeURIComponent(next.match)); }
+    catch (e) {
+      // No full scorecard: the basic match record still has the score.
+      console.log('CricketData: scorecard ' + e.message);
+      if (!playing) return null;
+      d = await hit('match_info?id=' + encodeURIComponent(next.match));
+    }
     const n = v => Math.max(0, Math.floor(Number(v) || 0));
     const innings = (d.score || []).map(x => {
       const c = (d.scorecard || []).find(c => c.inning === x.inning) || {};
@@ -134,7 +141,8 @@ try {
   if (j.status !== 'completed' || !text) throw new Error('OpenAI sent an unfinished answer');
   const r = JSON.parse(text);
   if (card) {
-    r.found = true; r.innings = card.innings;
+    r.found = true;
+    r.innings = card.innings.map((c, k) => { const w = r.innings[k]; return c.batting.length || !w || w.team !== c.team || w.batting.reduce((t, b) => t + b.runs, 0) > c.runs ? c : { ...c, batting: w.batting, bowling: w.bowling }; });
     r.bowler = card.innings.at(-1).bowling.find(b => /\.[1-5]/.test(b.overs))?.name || r.bowler;
   }
   for (const k of ['status', 'asOf', 'guide', 'call']) r[k] = plain(r[k]);
