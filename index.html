@@ -148,6 +148,29 @@ details .in{display:grid;gap:12px;padding-bottom:14px}
   <div class="pick" id="pick"></div>
   <div class="acts"><button id="undo">Undo</button><button id="swap">Swap strike</button><button id="endinn">End innings</button><button id="reset">Clear match</button></div></div></details>
 </section>
+<style>
+.games{display:grid;gap:10px}
+.games button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px;text-align:left;padding:12px 14px;align-items:center}
+.games svg{grid-row:1/3;width:44px;height:44px}.games span{font-weight:400;font-size:14px;color:var(--soft);line-height:1.35}
+.games em{font-style:normal;background:var(--ball);border-radius:6px;padding:1px 7px;font-size:13px;margin-left:6px}
+#play .top2{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px 0}#play .top2 h2{font-size:26px}
+#play .top2 button{background:none;border-color:#a9bdb2;color:#12291f}
+.gm{padding:12px 16px 18px;display:grid;gap:12px}.gm .q{font-size:19px;font-weight:600;line-height:1.35}
+.gm .o{display:grid;gap:8px}.gm .o button{background:#fff;color:#12291f;border-color:#a9bdb2;text-align:left;padding:10px 14px;line-height:1.3}
+.gm .o button.y{background:#1d7a3f;border-color:#1d7a3f;color:#fff;opacity:1}.gm .o button.n{background:#c4242f;border-color:#c4242f;color:#fff;opacity:1}
+.gm .go{background:#0c3325;color:#fff;border-color:#0c3325}.gm .sm{color:#4b6257;font-size:14px}.gm .big{font:700 56px/1 "Barlow Condensed",Impact,sans-serif}
+.gm svg.mini{width:min(100%,185px);margin:auto;display:block}
+#bat{width:100%;display:block;border-radius:12px;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}
+</style>
+<section>
+  <h2>Quiet moment? Play something</h2>
+  <div class="games">
+    <button data-g="live"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#f3c63f"/><path d="M15 17a7 7 0 1 1 10 6q-3 2-3 5" fill="none" stroke="#08261b" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="35" r="2.600" fill="#08261b"/></svg><b><i id="lqt" style="font-style:normal">Last hour quiz</i><em id="lqn" hidden>New</em></b><span id="lqs"></span></button>
+    <button data-g="basics"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#fbfaf3"/><path d="M14 12v22M22 12v22M30 12v22" stroke="#b0702a" stroke-width="4" stroke-linecap="round"/><path d="M13 11h9M23 11h8" stroke="#7a4a1c" stroke-width="3" stroke-linecap="round"/></svg><b>Cricket basics</b><span>Five quick questions for beginners</span></button>
+    <button data-g="bat"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#4fa548"/><path d="M12 35l15-19 6 5-15 18z" fill="#d9ab62" stroke="#7a4a1c" stroke-width="1.500"/><path d="M29 19l6-8" stroke="#7a4a1c" stroke-width="4" stroke-linecap="round"/><circle cx="13" cy="14" r="5" fill="#d3222f"/></svg><b>Two-over slog</b><span id="bbest">Tap in time to hit 12 balls</span></button>
+    <button data-g="spot"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#124431"/><ellipse cx="22" cy="22" rx="14" ry="18" fill="#4fa548"/><rect x="20" y="14" width="4" height="15" fill="#d9c48a"/><circle cx="13" cy="17" r="4" fill="#f3c63f"/></svg><b>Name that position</b><span>Learn where the fielders stand</span></button>
+  </div>
+</section>
 <section>
   <h2>Real radio</h2>
   <p class="note">Start a station in its own app, come back here and it keeps playing. Leave the call below muted. For captions of the actual broadcast on a Pixel, press a volume button and turn on Live Caption.</p>
@@ -194,6 +217,7 @@ dialog::backdrop{background:#04130dcc}
 </style>
 <div class="cc"><div><button id="cc" aria-pressed="true" class="on">CC</button><div id="cap" aria-live="polite"></div><button id="voice" aria-pressed="false">Play call</button></div></div>
 <dialog id="dlg" aria-labelledby="dn"></dialog>
+<dialog id="play" aria-labelledby="pt2"><div class="top2"><h2 id="pt2"></h2><button id="px">Close</button></div><div class="gm" id="gm"></div></dialog>
 
 <script>
 {
@@ -466,10 +490,68 @@ function take(d){if(!d?.s||d.s.v!==1||!Array.isArray(d.s.inn))return;
  else if(lines[0]!==ls[0]){lines=ls;ls.forEach(log);cap(ls[ls.length-1])}}
 function mode(){document.body.classList.toggle('edit',edit);$('preview').textContent=edit?'See viewer page':'Back to hosting';$('preview').setAttribute('aria-pressed',!edit)}
 $('preview').onclick=()=>{edit=!edit;mode()};
+/* quizzes and games */
+const kept=(k,v)=>{try{if(v===undefined)return localStorage.getItem('bdg-'+k);localStorage.setItem('bdg-'+k,v)}catch{return null}};
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let quizNow=null,frame=0;const pd=$('play'),gm=$('gm');
+function takeQuiz(q){if(q&&Array.isArray(q.questions)&&q.questions.length&&q.questions.every(x=>x&&x.options?.length===4&&x.options[x.answer]!==undefined))quizNow=q;quizCard()}
+function quizCard(){const b=document.querySelector('[data-g=live]');b.disabled=!quizNow;$('lqn').hidden=!quizNow||kept('quiz')===quizNow.id;
+ $('lqt').textContent=quizNow?String(quizNow.title||'Last hour quiz').slice(0,60):'Last hour quiz';
+ $('lqs').textContent=quizNow?'Covers play up to '+new Date(quizNow.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',timeZone:'Australia/Melbourne'})+(kept('score-'+quizNow.id)?'. You got '+kept('score-'+quizNow.id):''):'First one arrives about an hour into play, then roughly every hour'}
+const BASICS=[
+ ['How many balls are in an over?',['Six','Four','Eight','Ten'],'An over is six legal balls from one bowler. Then someone else bowls from the other end.'],
+ ['How many players does each side have on the field when bowling?',['11','9','13','15'],'The bowling side has 11: a bowler, a wicketkeeper and nine fielders.'],
+ ['A batter is out for a “duck”. How many runs did they make?',['None','One','Ten','Fifty'],'A duck means out for zero. It is short for “duck’s egg”, because an egg looks like a 0.'],
+ ['The ball flies over the boundary without bouncing. How many runs?',['Six','Four','Three','Eight'],'Over the rope on the full is six. If it bounces or rolls there first, it’s four.'],
+ ['What is a maiden over?',['An over with no runs off the bowler','The first over of the day','An over with a wicket in it','A bowler’s first ever over'],'A maiden is a full over where the bowler gives away no runs.'],
+ ['What is a hat-trick?',['Three wickets in three balls by one bowler','Three sixes in a row','Three catches by one player','Winning three Tests'],'A bowler takes a hat-trick by getting three batters out with consecutive balls.'],
+ ['What does “stumps” mean at the end of the day?',['Play has finished for the day','The match is over','It is time for tea','The pitch is being changed'],'The three wooden posts are stumps, and they’re pulled out when play ends. So “stumps” also means close of play.'],
+ ['How many batters must be out to end an innings in the usual way?',['10','11','9','12'],'Batters bat in pairs, so when 10 of the 11 are out, the last one has no partner.'],
+ ['Who stands behind the stumps wearing big gloves?',['The wicketkeeper','The slip','The umpire','The non-striker'],'The wicketkeeper catches balls the batter misses or edges.'],
+ ['A batter reaches 100 runs. What is it called?',['A century','A maiden','A double','A session'],'A hundred, or century, is a big achievement. Batters usually raise their bat to the crowd.'],
+ ['What does LBW stand for?',['Leg before wicket','Long ball wide','Last batter waiting','Left bat wins'],'It’s when the ball hits the batter’s body, usually the leg, and would have gone on to hit the stumps. A few other conditions apply.'],
+ ['When is a new ball normally available in a Test?',['After 80 overs','After 20 overs','After every wicket','After each session'],'After 80 overs the bowling captain can take a new ball, which usually moves and bounces more.']];
+const replay=(t,s,f)=>{gm.innerHTML=`<p class="big">${esc(t)}</p><p>${esc(s)}</p><button class="go" id="ga">Play again</button>`;$('ga').onclick=f};
+function rounds(list,end,extra=()=>''){let n=0,ok=0;const go=()=>{const x=list[n],op=mix(x.o);
+  gm.innerHTML=`<p class="sm">Question ${n+1} of ${list.length}, ${ok} right</p>${extra(x)}<p class="q">${esc(x.q)}</p><div class="o">${op.map((t,i)=>`<button data-i="${i}">${esc(t)}</button>`).join('')}</div><div id="fb" aria-live="polite"></div>`;
+  gm.querySelector('.o').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const right=op[b.dataset.i]===x.a;if(right)ok++;
+   gm.querySelectorAll('.o button').forEach((c,i)=>{c.disabled=true;if(op[i]===x.a)c.className='y'});if(!right)b.className='n';
+   $('fb').innerHTML=`<p><b>${right?'That’s right.':'Not this time.'}</b> ${esc(x.w)}</p><button class="go" style="margin-top:10px;width:100%" id="nx">${n+1<list.length?'Next':'See score'}</button>`;$('nx').onclick=()=>{n++;n<list.length?go():end(ok,list.length)};$('nx').scrollIntoView({block:'nearest'})}};go()}
+const verdict=(k,n)=>k===n?'Perfect. You could be in the commentary box.':k>=n*.6?'Good going. You’re getting the hang of it.':'Every one you missed is one you know now.';
+const SPOT=['wicketkeeper','first slip','gully','point','cover','mid-off','mid-on','midwicket','square leg','fine leg','third','long-off','long-on','deep midwicket','short leg'];
+const GAME={
+ live(){if(!quizNow)return;const q=quizNow;kept('quiz',q.id);quizCard();$('pt2').textContent='Last hour quiz';
+  rounds(q.questions.map(x=>({q:String(x.q),o:x.options.map(String),a:String(x.options[x.answer]),w:String(x.why)})),(k,n)=>{kept('score-'+q.id,k+' out of '+n);quizCard();replay(k+' out of '+n,verdict(k,n)+' AI wrote this quiz, so the odd slip is possible.',GAME.live)})},
+ basics(){$('pt2').textContent='Cricket basics';rounds(mix(BASICS).slice(0,5).map(([q,o,w])=>({q,o,a:o[0],w})),(k,n)=>replay(k+' out of '+n,verdict(k,n),GAME.basics))},
+ spot(){$('pt2').textContent='Name that position';const far=(a,b)=>Math.hypot(POS[a][0]-POS[b][0],POS[a][1]-POS[b][1])>70;
+  rounds(mix(SPOT).slice(0,6).map(a=>({q:'What is the yellow fielder’s position?',a,o:[a,...mix(SPOT.filter(b=>b!==a&&far(a,b))).slice(0,3)],w:JOB[a]})),(k,n)=>replay(k+' out of '+n,verdict(k,n),GAME.spot),
+   x=>`<svg class="mini" viewBox="0 0 400 560" role="img" aria-label="Cricket field with one fielder marked"><ellipse cx="200" cy="280" rx="198" ry="278" fill="#4fa548"/><ellipse cx="200" cy="280" rx="186" ry="266" fill="none" stroke="#fff" stroke-width="3"/><rect x="180" y="190" width="40" height="212" fill="#d9c48a"/><g font-family="Barlow,sans-serif" font-size="24" font-weight="600" fill="#08261b"><circle cx="200" cy="226" r="13" fill="#fff"/><text x="222" y="234">Batter</text><circle cx="172" cy="404" r="13" fill="#d3222f"/><text x="194" y="430">Bowler</text></g><circle cx="${POS[x.a][0]}" cy="${POS[x.a][1]}" r="21" fill="#f3c63f" stroke="#08261b" stroke-width="5"/></svg><p class="sm">Shown for a right-handed batter.</p>`)},
+ bat(){$('pt2').textContent='Two-over slog';let balls=0,runs=0,out=0,state='wait',t0=0,dur=0,bend=0,say='Tap when the ball reaches the ring',hitAt=0,fly=null;
+  gm.innerHTML=`<p class="sm" id="bs"></p><svg id="bat" viewBox="0 0 320 400" role="button" tabindex="0" aria-label="Tap or press space to hit the ball"><rect width="320" height="400" fill="#4fa548"/><path d="M0 0h320v44H0z" fill="#17503a"/><path d="M128 44h64l44 356H84z" fill="#d9c48a"/><path d="M96 330h128" stroke="#fff" stroke-width="4"/><g transform="translate(134 30) scale(.85)">${av({t:'NZ',skin:'#efbf97',hair:'#5b3a20',beard:0},'bowl')}</g><circle id="br" cx="160" cy="318" r="22" fill="none" stroke="#f3c63f" stroke-width="5"/><g transform="translate(176 268) scale(1.500)">${av({t:'AUS',skin:'#efbf97',hair:'#6b4423',beard:0},'bat')}</g><circle id="bb" r="8" fill="#d3222f" stroke="#fff" stroke-width="1.500" cx="160" cy="-20"/><text id="bt" x="160" y="180" text-anchor="middle" font-family="Barlow Condensed,Impact,sans-serif" font-weight="700" font-size="52" fill="#fff" stroke="#08261b" stroke-width="7" paint-order="stroke"></text></svg><p id="bm" aria-live="polite" style="min-height:3em"></p>`;
+  const svg=$('bat');svg.querySelectorAll('g>svg').forEach(v=>{v.setAttribute('width',60);v.setAttribute('height',76)});
+  const bb=$('bb'),head=()=>$('bs').textContent=`${out}/${runs} after ${balls} of 12 balls. Three outs and you’re done.`;
+  const note2=(big,t)=>{$('bt').textContent=big;$('bm').textContent=t};
+  const bowl=()=>{state='run';dur=720+Math.random()*620;bend=(Math.random()-.5)*70;t0=performance.now()+500;fly=null;$('bt').textContent=''};
+  const settle=(big,t)=>{balls++;head();note2(big,t);state='done';hitAt=performance.now()};
+  const swing=()=>{const now=performance.now();if(state==='wait')return bowl();if(state!=='run'||now<t0)return;const e=now-(t0+dur),a=Math.abs(e),way=e<0?'early':'late';
+   let n=a<45?6:a<90?4:a<135?2:a<185?1:0;fly={x:160,y:318,dx:(Math.random()-.5)*(n?9:3)+(e<0?-2:2),dy:n?-(4+n):-3};
+   if(n){runs+=n;settle(n===6?'SIX':n===4?'FOUR':String(n),n===6?'Perfect timing.':`A touch ${way}, but it’s ${n===1?'a run':n+' runs'}.`)}
+   else if(a<300&&Math.random()<.45){out++;settle('OUT',`Too ${way}. You’ve been caught.`)}else{fly=null;settle('MISS',`Too ${way}. No run.`)}};
+  const step=now=>{if(!pd.open||!bb.isConnected)return;frame=requestAnimationFrame(step);
+   if(state==='run'){const p=(now-t0)/dur;if(p<0)return;bb.setAttribute('cx',160+Math.sin(Math.min(1,p)*Math.PI)*bend);bb.setAttribute('cy',62+256*p*p*.35+256*p*.65);bb.setAttribute('r',4+5*Math.min(1.200,p));if(p>1.300){if(Math.random()<.4){out++;settle('BOWLED','You left it, and it hit the stumps.')}else settle('','You let that one go. No run.')}}
+   else if(state==='done'){if(fly){fly.x+=fly.dx;fly.y+=fly.dy;bb.setAttribute('cx',fly.x);bb.setAttribute('cy',fly.y)}
+    if(now-hitAt>1300){if(balls>=12||out>=3){cancelAnimationFrame(frame);const best=Math.max(runs,+kept('bat')||0),rec=runs>(+kept('bat')||0);kept('bat',best);bestLine();replay(runs+(runs===1?' run':' runs'),`${out} out from ${balls} balls. ${rec?'A new personal best!':'Your best is '+best+'.'}`,GAME.bat)}else bowl()}}};
+  svg.onpointerdown=e=>{e.preventDefault();swing()};svg.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();swing()}};
+  head();note2('TAP','Tap to start. Then tap as each ball reaches the yellow ring.');cancelAnimationFrame(frame);frame=requestAnimationFrame(step)}};
+const bestLine=()=>{const b=kept('bat');if(b)$('bbest').textContent='Tap in time to hit 12 balls. Your best: '+b};
+document.querySelector('.games').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;GAME[b.dataset.g]();if(!pd.open)pd.showModal();pd.scrollTop=0;
+ if(b.dataset.g==='bat'){cancelAnimationFrame(frame);GAME.bat()}});
+$('px').onclick=()=>pd.close();pd.addEventListener('close',()=>{cancelAnimationFrame(frame);gm.innerHTML=''});quizCard();bestLine();
+
 let polling=false;
 async function start(){if(polling||document.hidden)return;polling=true;
  try{const q=await fetch('/api/state');if(!q.ok)throw 0;const d=await q.json();down='';
-  if(d?.r&&d.id!==seen){seen=d.id;liveAt=Number(d.at)||0;S=fresh();apply(d.r)}}
+  takeQuiz(d?.quiz);if(d?.r&&d.id!==seen){seen=d.id;liveAt=Number(d.at)||0;S=fresh();apply(d.r)}}
  catch{down='No connection. Showing the last update.'}
  polling=false;note()}
 setInterval(start,45e3);document.addEventListener('visibilitychange',start);

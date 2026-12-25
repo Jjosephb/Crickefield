@@ -1,6 +1,11 @@
 name: Update the match
 on:
   workflow_dispatch:
+    inputs:
+      try_quiz:
+        description: 'Only test the quiz writer. Changes nothing on the page.'
+        type: boolean
+        default: false
   schedule:
     # Checks every 5 minutes, 9am to 6:59pm Melbourne time, 26 to 30 December.
     # The script updates half-hourly from 9am, then every 5 minutes from 10:25am to 6:10pm.
@@ -26,6 +31,7 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           CRICKETDATA_KEY: ${{ secrets.CRICKETDATA_KEY }}
+          TRY_QUIZ: ${{ inputs.try_quiz }}
           DAILY_CAP: '100'
         run: node scripts/update.mjs
       - name: Send it out

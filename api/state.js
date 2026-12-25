@@ -16,10 +16,10 @@ export default async function handler(req, res) {
     try { const sha = await latest(); if (sha) { ref = sha; exact = true; } } catch {}
     const r = await get(`https://raw.githubusercontent.com/${owner}/${repo}/${ref}/live.json`);
     if (!r.ok && r.status !== 404) throw 0;
-    const { id, at, r: match } = r.ok ? await r.json() : {};
+    const { id, at, r: match, quiz } = r.ok ? await r.json() : {};
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20');
     res.setHeader('X-Source', exact ? 'exact' : 'branch');
-    return res.status(200).json({ id, at, r: match });
+    return res.status(200).json({ id, at, r: match, quiz });
   } catch {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(502).json({ error: true });

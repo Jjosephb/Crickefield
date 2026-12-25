@@ -7,6 +7,8 @@ A live cartoon field map for the 2026 Boxing Day Test, explained for people new 
 - `scripts/update.mjs`: looks up the match with OpenAI and saves the result.
 - `.github/workflows/update.yml`: runs that half-hourly from 9am, then about every 5 minutes from 10:25am. Capped at 100 a day.
 
+Once an hour during play, the same update also writes a quiz about the last hour. The games run in the page and use no AI.
+
 ## Set up
 
 1. Settings > Secrets and variables > Actions > New repository secret. Name `OPENAI_API_KEY`.
