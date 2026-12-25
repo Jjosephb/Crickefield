@@ -1,6 +1,7 @@
 // Looks up the match with OpenAI, checks the answer and writes live/live.json.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { polls } from '../lib/polls.mjs';
+import { score } from '../lib/espn.js';
 
 const CAP = Number(process.env.DAILY_CAP || 100);
 const MODEL = process.env.OPENAI_MODEL || 'gpt-6.1-terra';
@@ -130,6 +131,13 @@ async function feed() {
     return innings.length ? { status: String(d.status || ''), innings } : null;
   } catch (e) { console.log('::warning::CricketData: ' + e.message); return null; }
 }
+// First choice: the free score feed the page itself uses. CricketData is the backup.
+async function free() {
+  if (!ballsBowled) return null;
+  const s = await score().catch(() => null);
+  console.log('Score feed: ' + (s ? `${s.innings.length} innings, ${s.innings.at(-1).team} ${s.innings.at(-1).wickets}/${s.innings.at(-1).runs}` : 'nothing usable'));
+  return s;
+}
 // Keep a commentary field for 12 overs, or until a newer one arrives or the innings changes.
 function setting(r, prev) {
   const k = r.innings.length - 1, inn = r.innings[k]; if (!inn) return null;
@@ -144,7 +152,8 @@ function setting(r, prev) {
   if (useful) return { inn: k, balls: Math.min(at, b), over: ov || inn.overs, bowler: String(f.bowler || '').slice(0, 40), style: f.style, slips: f.slips, positions: pos.slice(0, 9), clue: plain(String(f.clue)).slice(0, 140) };
   return prev && prev.inn === k && b - prev.balls <= 72 ? prev : null;
 }
-const card = TRY ? { status: 'Day 1', innings: [{ team: 'NZ', runs: 96, wickets: 2, overs: '28.0', batting: [{ name: 'Tom Latham', runs: 41, balls: 80, fours: 5, sixes: 0, out: false, how: 'not out' }, { name: 'Devon Conway', runs: 22, balls: 40, fours: 3, sixes: 0, out: true, how: 'c Carey b Boland' }, { name: 'Henry Nicholls', runs: 12, balls: 25, fours: 1, sixes: 0, out: true, how: 'b Cummins' }], bowling: [{ name: 'Scott Boland', overs: '9.0', maidens: 3, runs: 21, wickets: 1 }, { name: 'Pat Cummins', overs: '8.0', maidens: 1, runs: 27, wickets: 1 }] }] } : await feed();
+const card = TRY ? { status: 'Day 1', innings: [{ team: 'NZ', runs: 96, wickets: 2, overs: '28.0', batting: [{ name: 'Tom Latham', runs: 41, balls: 80, fours: 5, sixes: 0, out: false, how: 'not out' }, { name: 'Devon Conway', runs: 22, balls: 40, fours: 3, sixes: 0, out: true, how: 'c Carey b Boland' }, { name: 'Henry Nicholls', runs: 12, balls: 25, fours: 1, sixes: 0, out: true, how: 'b Cummins' }], bowling: [{ name: 'Scott Boland', overs: '9.0', maidens: 3, runs: 21, wickets: 1 }, { name: 'Pat Cummins', overs: '8.0', maidens: 1, runs: 27, wickets: 1 }] }] } : await free() || await feed();
+
 
 // Once an hour the same request also writes a quiz about the last hour of play.
 const HOUR = 60 * 60e3, hist = TRY ? [{ t: now.getTime() - HOUR, innings: [{ team: 'NZ', runs: 38, wickets: 0, overs: '13.0' }], call: ['Latham and Conway have started carefully.'] }] : old.day === day ? old.hist || [] : [];
@@ -187,6 +196,8 @@ try {
     r.found = true;
     r.innings = card.innings.map((c, k) => { const w = r.innings[k]; return c.batting.length || !w || w.team !== c.team || w.batting.reduce((t, b) => t + b.runs, 0) > c.runs ? c : { ...c, batting: w.batting, bowling: w.bowling }; });
     r.bowler = card.innings.at(-1).bowling.find(b => /\.[1-5]/.test(b.overs))?.name || r.bowler;
+    for (const k of ['striker', 'nonStriker', 'bowler', 'nzXI']) if (card[k]?.length) r[k] = card[k];
+    if (card.striker && card.status) r.status = card.status;
   }
   for (const k of ['status', 'asOf', 'guide', 'call']) r[k] = plain(r[k]);
   const bad = sound(r);
