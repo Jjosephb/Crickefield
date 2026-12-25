@@ -215,7 +215,7 @@ details .in{display:grid;gap:12px;padding-bottom:14px}
   <h2>Caption transcript</h2>
   <div id="log"></div>
 </section>
-<p class="note">Australia career figures: Wikipedia, to 31 October 2026. New Zealand: cricket.com.au, 8 December 2026, before this series, with Santner's averages from Wikipedia. Avatars are cartoons, not likenesses. Scores refresh about once a minute from ESPN’s feed. Commentary and explanations are written by AI about every five minutes. Either can be late or wrong. Poll votes are anonymous, and visits are counted without cookies. An unofficial fan page, not affiliated with Cricket Australia, New Zealand Cricket or any broadcaster.</p>
+<p class="note">Australia career figures: Wikipedia, to 31 October 2026. New Zealand: cricket.com.au, 8 December 2026, before this series, with Santner's averages from Wikipedia. Avatars are cartoons, not likenesses. Scores refresh about every 30 seconds from ESPN’s feed. Commentary and explanations are written by AI about every five minutes. Either can be late or wrong. Poll votes are anonymous, and visits are counted without cookies. An unofficial fan page, not affiliated with Cricket Australia, New Zealand Cricket or any broadcaster.</p>
 </div>
 </main>
 
@@ -598,17 +598,19 @@ $('pollbox').addEventListener('click',async e=>{const b=e.target.closest('button
  catch(x){votes[id]=undo2;if(was===undefined)delete picks[id];else picks[id]=was;if(x?.error==='closed')pollList=pollList.map(p=>p.id===id?{...p,open:false}:p);drawPolls();$('pollnote').textContent=x?.error==='closed'?'Voting on that one has just closed.':'Your vote didn’t go through. Check your signal and try again.';return}
  drawPolls()});
 
-let polling=false,scored='';
+let polling=false,scored='',reach=0,back=0;
 async function start(){if(polling||document.hidden)return;polling=true;
  try{const q=await fetch('/api/state');if(!q.ok)throw 0;const d=await q.json();down='';
   takeQuiz(d?.quiz);pollList=(Array.isArray(d?.polls)?d.polls:[]).filter(p=>p&&p.id&&Array.isArray(p.options));tally(d||{});// The score comes with every check. The words and explanations come with the slower AI update.
   const s=d?.s?.innings?.length?d.s:null,k=s?JSON.stringify([s.innings,s.striker,s.bowler]):'';
+  // Servers can answer slightly out of step. Never step the score back unless it stays that way.
+  const g0=s&&s.innings.at(-1),p=s?s.innings.length*1e4+toB(g0.overs):0;if(s&&p<reach&&++back<4){polling=false;return note()}if(s){reach=p;back=0}
   if(d?.r&&(d.id!==seen||s&&k!==scored)){const words=d.id!==seen,g=(d.r.innings||[]).at(-1);seen=d.id;scored=k;S=fresh();apply(s?{...d.r,...s,found:true,call:words?d.r.call:[]}:d.r);
    if(s&&S.guide){S.guide.b=g?toB(g.overs):0;S.guide.n=(d.r.innings||[]).length||1;draw()}}
   liveAt=Math.max(Number(d?.at)||0,Number(s?.at)||0)||liveAt}
  catch{down='No connection. Showing the last update.'}
  polling=false;note()}
-setInterval(start,6e4);document.addEventListener('visibilitychange',start);
+setInterval(start,3e4);document.addEventListener('visibilitychange',start);
 
 draw();lines=[intro()];cap(lines[0]);setInterval(()=>{$('fix').textContent=clock();note()},3e4);
 start().catch(()=>{down='Live updates are unavailable. Reopen the page to try again.';note()});

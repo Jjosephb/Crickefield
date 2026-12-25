@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     const shown = polls?.map(({ id, kind, q, note, options, open, done, answer, result }) => ({ id, kind, q, note, options, open, done, answer, result }));
     let votes = {}, pollsOn = on;
     try { votes = await totals(polls); } catch { pollsOn = false; } // the score never waits on the vote store
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20');
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=8');
     return res.status(200).json({ id, at, r, s, quiz, polls: shown, votes, pollsOn });
   } catch {
     res.setHeader('Cache-Control', 'no-store');
