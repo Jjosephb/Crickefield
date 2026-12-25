@@ -317,7 +317,7 @@ function av(p,role){
 // Commentary first, then the usual spots that don't sit on top of them, closest catchers first.
 const RANK=['first slip','second slip','third slip','gully','leg slip','short leg','silly point'];
 function formation(kind,fw){const want=(fw?.positions||[]).map(p=>p.position).filter((p,n,a)=>POS[p]&&p!=='wicketkeeper'&&a.indexOf(p)===n).slice(0,9),out=[...want],far=(a,b)=>Math.hypot(POS[a][0]-POS[b][0],POS[a][1]-POS[b][1]);
- for(const gap of[62,40,0])for(const p of SET[kind].concat(SET.oldball)){if(out.length>=9)break;if(!out.includes(p)&&!(fw?.slips>=0&&/^(first|second|third) slip/.test(p))&&out.every(q=>far(p,q)>=gap))out.push(p)}
+ for(const gap of[62,40,0])for(const p of SET[kind].concat(SET.oldball)){if(out.length>=9)break;if(!out.includes(p)&&!(fw?.slips>=0&&/^(first|second|third) slip/.test(p))&&want.every(q=>far(p,q)>=gap))out.push(p)}
  return out.sort((a,b)=>(RANK.indexOf(a)+1||99)-(RANK.indexOf(b)+1||99))}
 const sameType=(n,bo,t)=>{const x=n&&find(n,t);return!x||x===bo||(P[x].k==='spin')===(P[bo].k==='spin')};
 function nameFielders(fw,at,t,slots,fl){for(const p of fw?.positions||[]){const id=p.name&&find(p.name,t),n=slots.indexOf(p.position);if(!id||n<0||!fl.includes(id))continue;const other=fl.find(x=>at[x]===POS[p.position]);if(other&&other!==id)at[other]=at[id];at[id]=POS[p.position]}}
