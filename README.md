@@ -1,0 +1,17 @@
+# Boxing Day field
+
+A live cartoon field map for the 2026 Boxing Day Test, explained for people new to cricket.
+
+- `index.html`: the page everyone sees. View only.
+- `api/state.js`: hands out the latest saved update.
+- `scripts/update.mjs`: looks up the match with OpenAI and saves the result.
+- `.github/workflows/update.yml`: runs that about every 5 minutes during play. Capped at 100 a day.
+
+## Set up
+
+1. Settings > Secrets and variables > Actions > New repository secret. Name `OPENAI_API_KEY`.
+2. Import this repo in Vercel. No settings to change.
+3. Actions > Update the match > Run workflow sends an update straight away.
+
+Only people with write access to this repo can trigger an update. The key never reaches Vercel or the page.
+Updates are saved on the `live` branch. This repo must be public for the page to read them.

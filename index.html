@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Boxing Day field</title>
+<meta name="description" content="Live cartoon field map for the Boxing Day Test, with scores, player stats and plain-English explanations.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--stand:#0c3325;--deep:#08261b;--panel:#124431;--line:#2c6650;--ink:#fbfaf3;--soft:#bdd6c8;--ball:#d3222f;--gold:#f3c63f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--stand);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h2{font-size:26px}p{margin:0}
+button,select{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;cursor:pointer}
+button.go{background:var(--ink);color:#0c3325;border-color:var(--ink)}
+button:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a{color:var(--ink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--deep);padding:12px 16px 14px}
+.top>div{max-width:1200px;margin:auto}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+#fix{font-size:14px;color:var(--soft)}
+#score{font:700 46px/1 "Barlow Condensed",Impact,sans-serif;font-variant-numeric:tabular-nums}
+#ov{font:600 20px "Barlow Condensed",sans-serif;color:var(--soft);white-space:nowrap}
+.mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px;margin-top:8px;font-size:15px}
+.mid div{display:flex;justify-content:space-between;gap:8px}
+.mid b{font-weight:600;font-variant-numeric:tabular-nums}
+#balls{display:flex;gap:5px;min-height:26px;margin-top:8px;align-items:center;font-size:13px;color:var(--soft)}
+#balls i{font:600 14px/24px Barlow;min-width:24px;padding:0 5px;text-align:center;border-radius:12px;background:var(--panel);color:var(--ink)}
+#balls i.w{background:var(--ball)}#balls i.f{background:var(--ink);color:#0c3325}
+#live{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--soft)}
+#live button{flex:none;font-size:14px;padding:0 10px}
+body:not(.owner) .mine,body:not(.edit) .run,body.edit .watch{display:none!important}
+body:not(.edit) .pl{touch-action:auto}
+</style>
+<header class="top"><div>
+  <div class="row"><h1 style="font-size:20px">Boxing Day Test</h1><span id="fix"></span></div>
+  <div class="row" style="margin-top:6px"><span id="score"></span><span id="ov"></span></div>
+  <div class="mid" id="mid"></div>
+  <div id="balls"></div>
+  <div id="live"><span id="livenote">Getting the latest…</span><button id="preview" class="mine" aria-pressed="false">See viewer page</button></div>
+</div></header>
+
+<style>
+main{max-width:1200px;margin:auto;display:grid;gap:26px}
+.field{position:relative;width:100%;max-width:560px;margin:auto;aspect-ratio:400/560;container-type:inline-size;overflow:hidden;user-select:none;-webkit-user-select:none}
+.field>svg{position:absolute;inset:0;width:100%;height:100%}
+.pl{position:absolute;width:13.5cqw;min-height:0;padding:0;border:0;background:none;transform:translate(-50%,-72%);transition:left .9s cubic-bezier(.5,0,.2,1),top .9s cubic-bezier(.5,0,.2,1);touch-action:none;display:grid;justify-items:center;border-radius:10px}
+.pl.drag{transition:none;z-index:50!important}
+.pl svg{width:100%;display:block;overflow:visible;pointer-events:none}
+.pl span{font:600 13px/1 "Barlow Condensed",sans-serif;color:#fff;background:#08261bd9;border-radius:4px;padding:2px 5px 3px;white-space:nowrap;margin-top:-3px;pointer-events:none}
+.pl.lo span{justify-self:start}.pl.hi span{justify-self:end}
+.pl.st span{background:var(--gold);color:#08261b}
+.pl.bw span{background:var(--ball)}
+.pl.new svg{animation:hop .8s}
+@keyframes hop{40%{transform:translateY(-18%)}}
+#dot{position:absolute;width:2.6cqw;height:2.6cqw;border-radius:50%;background:var(--ball);border:1px solid #fff;left:43%;top:68%;opacity:0;z-index:60;transform:translate(-50%,-50%)}
+#dot.fly{animation:fly .75s ease-in}
+@keyframes fly{0%{opacity:1;left:43%;top:66%}100%{opacity:1;left:50%;top:39%}}
+#pop{position:absolute;left:0;right:0;top:46%;text-align:center;font:700 72px/1 "Barlow Condensed",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 #08261b;opacity:0;pointer-events:none;z-index:70}
+#pop.on{animation:pop 1.5s .5s}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}20%,75%{opacity:1;transform:none}100%{opacity:0}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 0;max-width:560px;margin:auto}
+.tools button{flex:1 1 auto;padding:0 10px}
+.note{color:var(--soft);font-size:14px}
+.side{display:grid;gap:26px;padding:0 16px;align-content:start}
+section{display:grid;gap:12px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,560px) minmax(0,1fr);padding-top:20px}.side{padding-top:6px}}
+</style>
+<main>
+<div>
+  <div class="field" id="field">
+    <svg viewBox="0 0 400 560" aria-hidden="true">
+      <defs>
+        <pattern id="crowd" width="14" height="12" patternUnits="userSpaceOnUse"><rect width="14" height="12" fill="#17503a"/><circle cx="3" cy="3" r="2" fill="#f0c9a4"/><circle cx="10" cy="4" r="2" fill="#d9a77e"/><circle cx="6" cy="9" r="2" fill="#f3c63f"/><circle cx="13" cy="10" r="2" fill="#fbfaf3"/></pattern>
+        <pattern id="mow" width="400" height="56" patternUnits="userSpaceOnUse"><rect width="400" height="28" fill="#4fa548"/><rect y="28" width="400" height="28" fill="#459a41"/></pattern>
+        <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6b0" stop-opacity=".25"/><stop offset="1" stop-color="#0c3325" stop-opacity=".22"/></linearGradient>
+      </defs>
+      <rect width="400" height="560" fill="url(#crowd)"/>
+      <ellipse cx="200" cy="280" rx="199" ry="279" fill="#0c3325"/>
+      <ellipse cx="200" cy="280" rx="195" ry="275" fill="url(#mow)"/>
+      <ellipse cx="200" cy="280" rx="195" ry="275" fill="url(#sun)"/>
+      <ellipse cx="200" cy="280" rx="186" ry="266" fill="none" stroke="#fff" stroke-width="2"/>
+      <rect x="176" y="188" width="48" height="216" rx="3" fill="#8fb35c"/>
+      <rect x="183" y="194" width="34" height="204" rx="2" fill="#d9c48a"/>
+      <g stroke="#fff" stroke-width="1.6"><path d="M176 236h48M176 356h48M183 222h34M183 370h34"/></g>
+      <g stroke="#7a4a1c" stroke-width="2.4"><path d="M195 212v12M200 212v12M205 212v12M195 368v12M200 368v12M205 368v12"/></g>
+    </svg>
+    <div id="players"></div><div id="dot"></div><div id="pop"></div>
+  </div>
+  <div class="tools">
+    <button id="names">Show positions</button><button id="flip">Flip to my seat</button><button id="resetfield" class="run">Reset field</button>
+  </div>
+  <p class="note run" style="padding:10px 16px 0;max-width:560px;margin:auto">Drag a player and everyone watching sees it move. Tap one for stats, or to change position or bowler. Each field starts as a typical one for the bowler, batter and age of the ball.</p>
+  <p class="note watch" style="padding:10px 16px 0;max-width:560px;margin:auto">Tap a player for career and match stats. Fielders stand in typical spots for the bowler and batter, not tracked positions. This page updates by itself.</p>
+</div>
+
+<div class="side">
+<style>
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pad button{font:700 22px "Barlow Condensed",sans-serif;min-height:52px;padding:0 4px}
+.pad .wk{background:var(--ball);border-color:var(--ball)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--soft)}select{width:100%;padding:0 8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.radio{display:grid;gap:0}
+.radio a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line);text-decoration:none;font-weight:600}
+.radio a span{color:var(--soft);font-weight:400;font-size:14px;text-align:right}
+#log{display:grid;gap:8px;max-height:300px;overflow:auto;font-size:15px}
+#log p{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px}#log time{color:var(--soft);font-size:13px;line-height:24px}
+#src a{display:block;overflow-wrap:anywhere;font-size:14px}
+</style>
+<style>
+#guide{display:grid;gap:12px}#guide h3{font-size:19px;margin-bottom:2px}
+#guide dl{margin:0;display:grid;gap:6px}#guide dt{font-weight:600}#guide dd{margin:0;color:var(--soft)}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600}summary::after{content:"+";margin-left:auto;font-size:22px}details[open]>summary::after{content:"–"}
+details .in{display:grid;gap:12px;padding-bottom:14px}
+</style>
+<section>
+  <h2>What’s going on</h2>
+  <div id="guide"></div>
+  <details><summary>How to read the score</summary><div class="in">
+    <p><b>NZ 2/132</b> means New Zealand have made 132 runs and lost 2 batters. Lose 10 and the innings is over. A bigger second number is good for the batting side, a bigger first number is good for the bowling side.</p>
+    <p><b>45.2 overs</b> means 45 full overs and 2 balls. An over is six balls from one bowler, then someone else bowls from the other end.</p>
+    <p><b>Latham 40 (90)</b> means 40 runs from 90 balls. The star marks who is facing.</p>
+    <p><b>Boland 1/20 (8.3)</b> means 1 batter out, 20 runs given up, in 8.3 overs.</p>
+    <p>In a Test each side usually bats twice over up to five days. The most total runs wins, but if the last innings isn’t finished in time it’s a draw.</p>
+  </div></details>
+</section>
+<section class="run">
+  <h2>Autopilot</h2>
+  <p class="note" id="syncnote">AI looks up the match, updates the score and players, writes the call and explains it in plain English, for everyone at once. Runs while this page is open on your screen. Scores can trail play by several minutes, and each update uses some of your Claude limit.</p>
+  <div class="acts"><button class="go" id="pilot" aria-pressed="false">Start autopilot</button><button id="sync">Update once</button>
+  <label style="flex:1 1 150px"><span hidden>How often</span><select id="auto" aria-label="How often to update"><option value="5" selected>Every 5 minutes</option><option value="10">Every 10 minutes</option><option value="20">Every 20 minutes</option></select></label></div>
+  <div id="src"></div>
+</section>
+<section class="run">
+  <details><summary>Score it by hand (optional)</summary><div class="in">
+  <p class="note">Tap each ball and the players, stats and call change for everyone within a few seconds. If you lose signal, keep scoring: the latest state goes out when it returns.</p>
+  <div class="pad" id="pad"></div>
+  <div class="pick" id="pick"></div>
+  <div class="acts"><button id="undo">Undo</button><button id="swap">Swap strike</button><button id="endinn">End innings</button><button id="reset">Clear match</button></div></div></details>
+</section>
+<section>
+  <h2>Real radio</h2>
+  <p class="note">Start a station in its own app, come back here and it keeps playing. Leave the call below muted. For captions of the actual broadcast on a Pixel, press a volume button and turn on Live Caption.</p>
+  <div class="radio">
+    <a href="https://www.abc.net.au/listen" target="_blank" rel="noopener">ABC Sport<span>ABC listen app</span></a>
+    <a href="https://www.sen.com.au" target="_blank" rel="noopener">SEN<span>1116 AM in Melbourne</span></a>
+    <a href="https://www.triplem.com.au" target="_blank" rel="noopener">Triple M<span>LiSTNR app</span></a>
+    <a href="https://www.cricket.com.au" target="_blank" rel="noopener">Cricket Australia Live<span>Radio without the delay, best at the ground</span></a>
+  </div>
+</section>
+<section>
+  <h2>Caption transcript</h2>
+  <div id="log"></div>
+</section>
+<p class="note">Australia career figures: Wikipedia, to 31 October 2026. New Zealand: cricket.com.au, 8 December 2026, before this series, with Santner's averages from Wikipedia. Avatars are cartoons, not likenesses. Scores, commentary and explanations are found and written by AI about every five minutes, so they can be late or wrong. An unofficial fan page, not affiliated with Cricket Australia, New Zealand Cricket or any broadcaster.</p>
+</div>
+</main>
+
+<style>
+.cc{position:fixed;left:0;right:0;bottom:0;z-index:90;background:#000;border-top:2px solid var(--ball);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.cc>div{max-width:900px;margin:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+#cap{font:500 17px/1.35 Barlow,sans-serif;min-height:46px;display:flex;align-items:center}
+.cc button{background:#222;border-color:#555;padding:0 12px}
+.cc button.on{background:var(--ball);border-color:var(--ball)}
+dialog{border:0;border-radius:16px;background:var(--ink);color:#12291f;padding:0;width:min(440px,calc(100vw - 24px));max-height:86vh;overflow:auto}
+dialog::backdrop{background:#04130dcc}
+.hd{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:end;background:#4fa548;padding:14px 16px 0;color:#fff}
+.hd h2{font-size:32px}.hd p{padding-bottom:12px;font-weight:500;color:#06251a}
+.bd{padding:16px;display:grid;gap:16px}
+.bd h3{font-size:20px}
+.fig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;margin-top:6px}
+.fig div{font-size:13px;color:#4b6257}.fig b{display:block;font:700 25px/1.1 "Barlow Condensed",sans-serif;color:#12291f;font-variant-numeric:tabular-nums}
+.bd label{color:#4b6257}.bd select,.bd button{background:#fff;color:#12291f;border-color:#a9bdb2}.bd button.go{background:#0c3325;color:#fff}
+</style>
+<div class="cc"><div><button id="cc" aria-pressed="true" class="on">CC</button><div id="cap" aria-live="polite"></div><button id="voice" aria-pressed="false">Play call</button></div></div>
+<dialog id="dlg" aria-labelledby="dn"></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// id, first, last, team, bats, bowling, pace|spin|'', career, series, hair, beard, skin
+const D=[
+['weatherald','Jake','Weatherald','AUS','L','','',{Tests:6,Runs:224,Best:'72',Average:20.36},'Recalled after four hundreds in six Sheffield Shield innings.','#6b4423',1],
+['head','Travis','Head','AUS','L','Off-spin','spin',{Tests:70,Runs:4863,Best:'175',Average:42.65,Wickets:16,Figures:'4/10'},'Adelaide: 151 and 55.','#7a4e2a',2],
+['clayton','Jack','Clayton','AUS','L','Left-arm orthodox','',{},'Made his Test debut this series. Perth: 144 and 65.','#c79a56',0],
+['ssmith','Steve','Smith','AUS','R','Leg-spin','spin',{Tests:127,Runs:11003,Best:'239',Average:55.29,Wickets:19,Catches:224},'Adelaide second innings: 61. Has 1,279 Test runs at the MCG and needs 69 to pass Ricky Ponting there.','#c99b5a',0],
+['green','Cameron','Green','AUS','R','Right-arm fast-medium','pace',{Tests:40,Runs:2012,Best:'174*',Average:34.68,Wickets:39,Figures:'5/27','Bowl avg':39.82},'Perth: 59 and 48.','#5a3a1f',0],
+['inglis','Josh','Inglis','AUS','R','','',{Tests:6,Runs:290,Best:'102',Average:32.22},'Adelaide first innings: 99.','#a5673a',1],
+['carey','Alex','Carey','AUS','L','Wicketkeeper','',{Tests:53,Runs:2544,Best:'156',Average:34.84,Catches:201,Stumpings:20},'Keeping with a splint on a broken ring finger.','#3f2a1a',0],
+['cummins','Pat','Cummins','AUS','R','Right-arm fast','pace',{Tests:77,Wickets:328,Figures:'6/23','Bowl avg':22.51,Runs:1681,Best:'64*',Average:16.48},'Captain. Perth: 51 and 16 not out, and 2/109. Missed Adelaide.','#6b4a2b',1],
+['murphy','Todd','Murphy','AUS','L','Off-spin','spin',{Tests:7,Wickets:22,Figures:'7/124','Bowl avg':28.13,Runs:122,Best:'41',Average:13.55},'First Test in Australia, on his home ground.','#b5763c',0],
+['boland','Scott','Boland','AUS','R','Right-arm fast-medium','pace',{Tests:20,Wickets:87,Figures:'6/7','Bowl avg':18.44,Runs:167,Best:'40',Average:9.82},'2/81 in Perth, 3/54 in the second innings in Adelaide.','#2b1c12',1],
+['hazlewood','Josh','Hazlewood','AUS','L','Right-arm fast-medium','pace',{Tests:81,Wickets:313,Figures:'6/49','Bowl avg':24.10,Runs:586,Best:'39',Average:11.26},'First Test of the series.','#5d3d22',1],
+['latham','Tom','Latham','NZ','L','','',{Tests:97,Best:'264*',Average:38.56,Hundreds:17,Fifties:32},'Captain, playing his 100th Test. Adelaide: 82 and 16.','#8a5a30',1],
+['conway','Devon','Conway','NZ','L','','',{Tests:38,Best:'227',Average:42.20,Hundreds:8,Fifties:15},'Scores of 68, 61 and 86 so far.','#4a2f1b',1],
+['nicholls','Henry','Nicholls','NZ','L','','',{Tests:62,Best:'200*',Average:40.93,Hundreds:12,Fifties:12},'Perth: 125.','#a0703c',0],
+['ravindra','Rachin','Ravindra','NZ','L','Left-arm orthodox','spin',{Tests:26,Best:'240',Average:47.37,Hundreds:6,Fifties:7,Wickets:13,Figures:'3/33'},'3/28 to help win Adelaide, plus 49 in the first innings.','#17100b',1,'#b97b4e'],
+['mitchell','Daryl','Mitchell','NZ','R','Right-arm medium','pace',{Tests:41,Best:'190',Average:44.27,Hundreds:6,Fifties:17},'Adelaide first innings: 24.','#5b3a20',1],
+['blundell','Tom','Blundell','NZ','R','Wicketkeeper','',{Tests:50,Best:'186',Average:34.27,Hundreds:6,Fifties:13,Catches:129,Stumpings:17},'Perth: 100.','#7c5230',1],
+['phillips','Glenn','Phillips','NZ','R','Off-spin','spin',{Tests:21,Best:'118',Average:39.51,Hundreds:2,Fifties:5,Wickets:36,Figures:'5/45','Bowl avg':33.30},'Adelaide second innings: 65, and the direct hit that ran out Green.','#3a2516',1],
+['nsmith','Nathan','Smith','NZ','R','Right-arm fast-medium','pace',{Tests:10,Wickets:38,Figures:'6/40','Bowl avg':26.94},'Adelaide: 5/45, with 47 and 38. 3/72 in Perth.','#a8562a',2],
+['santner','Mitchell','Santner','NZ','L','Left-arm orthodox','spin',{Tests:33,Wickets:80,Figures:'7/53','Bowl avg':33.95,Best:'126',Average:24.75},'Back from a broken hand.','#6a4526',0],
+['jamieson','Kyle','Jamieson','NZ','R','Right-arm fast-medium','pace',{Tests:23,Wickets:95,Figures:'6/48','Bowl avg':21.11,Average:20.48},'Confirmed to return after being rested in Adelaide.','#8c5f35',1],
+['rae','Michael','Rae','NZ','R','Right-arm fast-medium','pace',{Tests:2,Wickets:8,Figures:'3/45','Bowl avg':28.25},'Adelaide: 4/64 and 2/52.','#9c4f24',2],
+['henry','Matt','Henry','NZ','R','Right-arm fast-medium','pace',{Tests:37,Wickets:155,Figures:'7/23','Bowl avg':26.79},'Being monitored for a back concern.','#8a5a30',1],
+['fisher','Matt','Fisher','NZ','R','Right-arm fast','pace',{Tests:1,Wickets:2,Figures:'1/16','Bowl avg':19},'Adelaide second innings: 4/48.','#5b3a20',0],
+['duffy','Jacob','Duffy','NZ','R','Right-arm fast-medium','pace',{Tests:6,Wickets:28,Figures:'5/34','Bowl avg':24.75},'Adelaide: a surprise 63 with the bat.','#5b3a20',1],
+['foxcroft','Dean','Foxcroft','NZ','R','Off-spin','spin',{Tests:1,Best:'98',Fifties:1},'','#a0703c',1],
+['young','Will','Young','NZ','R','','',{Tests:23,Best:'89',Average:31.97,Fifties:11},'','#7c5230',1]
+].map(a=>({id:a[0],f:a[1],l:a[2],t:a[3],h:a[4],bw:a[5],k:a[6],c:a[7],s:a[8],hair:a[9],beard:a[10],skin:a[11]||'#efbf97'}));
+const P=Object.fromEntries(D.map(p=>[p.id,p]));
+const TN={AUS:'Australia',NZ:'New Zealand'},WK={AUS:'carey',NZ:'blundell'};
+// right-hander's field seen from behind the bowler: off side is on the left
+const POS={'wicketkeeper':[200,112],'first slip':[150,104],'second slip':[101,120],'third slip':[72,150],'gully':[58,166],'point':[42,262],'cover':[62,332],'extra cover':[92,392],'mid-off':[112,450],'mid-on':[288,450],'midwicket':[330,345],'short midwicket':[288,290],'square leg':[348,245],'backward square leg':[340,185],'fine leg':[318,84],'third':[82,62],'deep point':[30,262],'deep cover':[36,372],'long-off':[130,524],'long-on':[270,524],'deep midwicket':[366,378],'deep square leg':[372,262],'long leg':[290,54],'short leg':[262,196],'silly point':[138,200],'leg slip':[252,118]};
+const SET={
+ newball:['first slip','second slip','gully','point','midwicket','square leg','mid-off','mid-on','fine leg'],
+ oldball:['first slip','gully','point','cover','midwicket','deep square leg','mid-off','mid-on','fine leg'],
+ spin:['first slip','short leg','cover','point','short midwicket','deep midwicket','mid-off','mid-on','deep square leg']};
+const CATCH=['ssmith','green','inglis','head','clayton','weatherald','murphy','cummins','boland','hazlewood','mitchell','latham','phillips','ravindra','young','conway','nicholls','foxcroft','santner','nsmith','jamieson','duffy','fisher','henry','rae'];
+const fresh=()=>({v:1,xi:{AUS:['weatherald','head','clayton','ssmith','green','inglis','carey','cummins','murphy','boland','hazlewood'],NZ:['latham','conway','nicholls','ravindra','mitchell','blundell','phillips','nsmith','santner','jamieson','rae']},inn:[inning('NZ')],custom:{},status:'',asOf:''});
+function inning(t){return{t,r:0,w:0,b:0,bat:{},bowl:{},last:[],ovr:0,s:null,n:null,bo:null,prev:null}}
+const other=t=>t==='AUS'?'NZ':'AUS';
+let S=fresh(),undo=[],flip=false,showPos=false,first=true,host=false,edit=false;
+const cur=()=>S.inn[S.inn.length-1];
+function seat(){const i=cur(),x=S.xi[i.t],y=S.xi[other(i.t)];
+ const free=x.filter(p=>!i.bat[p]?.out);
+ if(!x.includes(i.s)||i.bat[i.s]?.out)i.s=free.find(p=>p!==i.n)||null;
+ if(!x.includes(i.n)||i.bat[i.n]?.out||i.n===i.s)i.n=free.find(p=>p!==i.s)||null;
+ if(!y.includes(i.bo))i.bo=y.find(p=>P[p].k==='pace'&&p!=='green'&&p!=='mitchell')||y[10];}
+const save=()=>{if(!host)return;push()};
+const B=(i,p)=>i.bat[p]??={r:0,b:0,f:0,x:0,out:false},W=(i,p)=>i.bowl[p]??={b:0,m:0,r:0,w:0};
+const ovs=b=>Math.floor(b/6)+(b%6?'.'+b%6:''),sc=i=>(i.w>=10?i.r:i.w+'/'+i.r);
+
+/* cartoon cricketers */
+function av(p,role){
+ const aus=p.t==='AUS',cap=aus?'#0b4a2c':'#141414',trim=aus?'#f3c63f':'#d9dde0',w='#fbfaf3',sh='#d8d9cc',k=p.skin,pads=role==='bat'||role==='keep';
+ return `<svg viewBox="0 0 60 76" aria-hidden="true"><ellipse cx="33" cy="73" rx="19" ry="3.5" fill="#0c3325" opacity=".38"/>
+ <path d="M21 46h18l2 24h-9l-2-14-2 14h-9z" fill="${w}"/><path d="M33 46h6l2 24h-5z" fill="${sh}"/>
+ ${pads?`<rect x="18" y="54" width="10" height="17" rx="3" fill="#fff" stroke="#9aa79f"/><rect x="32" y="54" width="10" height="17" rx="3" fill="#fff" stroke="#9aa79f"/><path d="M18 60h10M18 65h10M32 60h10M32 65h10" stroke="#9aa79f"/>`:`<path d="M18 70h11v3H17zM31 70h11l1 3H31z" fill="#fff" stroke="#8b978f" stroke-width=".8"/>`}
+ ${role==='bowl'?`<path d="M39 36L49 16" stroke="${w}" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="13" r="3.6" fill="${k}"/><circle cx="52" cy="8.5" r="3.6" fill="#d3222f"/><path d="M21 37l-9 9" stroke="${w}" stroke-width="7" stroke-linecap="round"/><circle cx="11" cy="47" r="3.4" fill="${k}"/>`:
+ role==='bat'?`<path d="M20 36l-4 13M40 36l-18 14" stroke="${w}" stroke-width="7" stroke-linecap="round"/><path d="M17 48L10 71l6 2 7-23z" fill="#d9ab62" stroke="#94682c"/><circle cx="18" cy="49" r="4.6" fill="#fff" stroke="#9aa79f"/>`:
+ role==='keep'?`<path d="M20 36l-5 13M40 36l5 13" stroke="${w}" stroke-width="7" stroke-linecap="round"/><circle cx="15" cy="51" r="5.8" fill="${trim}" stroke="${cap}"/><circle cx="45" cy="51" r="5.8" fill="${trim}" stroke="${cap}"/>`:
+ `<path d="M20 36l-6 13M40 36l6 13" stroke="${w}" stroke-width="7" stroke-linecap="round"/><circle cx="13.500" cy="51" r="3.6" fill="${k}"/><circle cx="46.500" cy="51" r="3.6" fill="${k}"/>`}
+ <path d="M20 33q10-5 20 0l1 16H19z" fill="${w}"/><path d="M34 31q4 1 6 2l1 16h-7z" fill="${sh}"/><path d="M25 32l5 7 5-7" fill="none" stroke="${cap}" stroke-width="2"/>
+ <path d="M17 17q0-12 13-12t13 12v5H17z" fill="${p.hair}"/><circle cx="17.500" cy="21" r="3" fill="${k}"/><circle cx="42.500" cy="21" r="3" fill="${k}"/><rect x="18" y="9" width="24" height="24" rx="11" fill="${k}"/>
+ ${p.beard?`<path d="M18.500 22q1 11.500 11.500 11.500T41.500 22q-4 5-6 4-5.500-2-11 0-2 1-6-4z" fill="${p.hair}" opacity="${p.beard>1?1:.6}"/>`:''}
+ <circle cx="25" cy="20" r="1.8" fill="#1a1410"/><circle cx="35" cy="20" r="1.8" fill="#1a1410"/><path d="M26 27q4 3 8 0" fill="none" stroke="${p.beard>1?'#fff':'#7c3b26'}" stroke-width="1.700" stroke-linecap="round"/>
+ ${role==='bat'?`<path d="M16 18Q16 3 30 3t14 15z" fill="${cap}"/><path d="M15 17h30v3H15z" fill="${cap}"/><path d="M18 24h24M18 28h24M23 20v10M37 20v10" stroke="#cfd6d2" stroke-width="1.300"/>`:
+ `<path d="M16.500 16Q16 3 30 3t13.500 13z" fill="${cap}"/><path d="M17 15q13-5 26 0l3 3q-16-4-29-1z" fill="${cap}"/><path d="M17 15q13-5 26 0" fill="none" stroke="${trim}" stroke-width="1.100"/><circle cx="30" cy="8.500" r="2.200" fill="${trim}"/>`}</svg>`}
+
+/* field */
+const near=(x,y)=>Object.entries(POS).reduce((a,[n,[u,v]])=>{const d=(u-x)**2+(v-y)**2;return d<a[1]?[n,d]:a},['',1e9])[0];
+function setup(){const i=cur(),ft=other(i.t),bo=P[i.bo],wk=S.xi[ft].includes(WK[ft])?WK[ft]:S.xi[ft].find(p=>p!==i.bo);
+ const age=i.b%480,kind=bo.k==='spin'?'spin':age<180?'newball':'oldball';
+ const fl=CATCH.concat(D.map(p=>p.id)).filter((p,n,a)=>a.indexOf(p)===n&&S.xi[ft].includes(p)&&p!==i.bo&&p!==wk);
+ const at={[wk]:bo.k==='spin'?[200,150]:POS.wicketkeeper};fl.forEach((p,n)=>at[p]=POS[SET[kind][n]]||[200,500]);
+ Object.entries(S.custom[i.bo]||{}).forEach(([p,q])=>{if(at[p])at[p]=q});
+ return{i,at,wk}}
+const posName=(id,at,wk)=>id===wk?'wicketkeeper':near(...at[id]);
+function spots(){const{i,at,wk}=setup(),m=P[i.s]?.h==='L',o=[];
+ for(const id in at)o.push({id,x:m?400-at[id][0]:at[id][0],y:at[id][1],role:id===wk?'keep':'field',pos:posName(id,at,wk)});
+ o.push({id:i.bo,x:166,y:404,role:'bowl',pos:'bowling'});
+ if(i.s)o.push({id:i.s,x:200,y:234,role:'bat',pos:'on strike',st:1});
+ if(i.n)o.push({id:i.n,x:240,y:388,role:'bat',pos:'non-striker'});
+ return o}
+const box=$('players'),els={};
+function place(e,x,y){if(flip){x=400-x;y=560-y}e.style.left=x/4+'%';e.style.top=y/5.6+'%';e.style.zIndex=Math.round(y/12)}
+function drawField(){const o=spots(),seen={};
+ for(const q of o){seen[q.id]=1;let e=els[q.id];const p=P[q.id];
+  if(!e){e=els[q.id]=document.createElement('button');e.innerHTML='<div style="width:100%"></div><span></span>';e.dataset.id=q.id;box.append(e);hook(e);place(e,q.x<200?-20:420,q.y);e.offsetWidth}
+  const k=q.role+q.id;if(e.dataset.k!==k){e.firstChild.innerHTML=av(p,q.role);e.dataset.k=k;if(!first){e.classList.remove('new');e.offsetWidth;e.classList.add('new')}}
+  e.className='pl'+(e.classList.contains('new')?' new':'')+(q.st?' st':'')+(q.role==='bowl'?' bw':'')+((flip?400-q.x:q.x)<46?' lo':(flip?400-q.x:q.x)>354?' hi':'');
+  e.lastChild.textContent=showPos?q.pos:p.l;e.setAttribute('aria-label',`${p.f} ${p.l}, ${q.pos}`);place(e,q.x,q.y)}
+ for(const id in els)if(!seen[id]){els[id].remove();delete els[id]}first=false}
+function hook(e){let d=null;
+ e.addEventListener('pointerdown',v=>{d={x:v.clientX,y:v.clientY,m:false};e.setPointerCapture(v.pointerId)});
+ e.addEventListener('pointermove',v=>{if(!d||!edit)return;const{at}=setup();if(!at[e.dataset.id])return;
+  if(!d.m&&Math.hypot(v.clientX-d.x,v.clientY-d.y)<9)return;d.m=true;e.classList.add('drag');
+  const r=$('field').getBoundingClientRect();d.px=Math.max(12,Math.min(388,(v.clientX-r.left)/r.width*400));d.py=Math.max(24,Math.min(545,(v.clientY-r.top)/r.height*560));
+  e.style.left=d.px/4+'%';e.style.top=d.py/5.6+'%'});
+ const up=()=>{if(!d)return;const q=d;d=null;e.classList.remove('drag');if(q.m){let x=q.px,y=q.py;if(flip){x=400-x;y=560-y}if(P[cur().s]?.h==='L')x=400-x;setPos(e.dataset.id,[x,y]);e.dataset.moved=1;setTimeout(()=>delete e.dataset.moved,60)}};
+ e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up);
+ e.addEventListener('click',()=>{if(!e.dataset.moved)openP(e.dataset.id)})}
+function setPos(id,q){(S.custom[cur().bo]??={})[id]=q;save();drawField()}
+
+/* scoreboard */
+const MS=n=>Date.UTC(2026,11,n)-11*36e5;
+function clock(){const now=Date.now();for(let d=1;d<=5;d++){const m=(now-MS(25+d))/6e4;if(m>=1440)continue;
+ const day='Day '+d;return m<0||m<630?day+', first ball 10:30am':m<750?day+', morning session':m<790?day+', lunch':m<910?day+', afternoon session':m<930?day+', tea':m<1080?day+', evening session':day+', stumps'}return'Match over'}
+function draw(){seat();const i=cur(),bs=B(i,i.s||'x'),bn=B(i,i.n||'x'),bw=W(i,i.bo);
+ $('fix').textContent=clock();
+ $('score').textContent=`${i.t} ${sc(i)}`;$('ov').textContent=ovs(i.b)+' overs';
+ const row=(p,v,m='')=>p?`<div><span>${esc(P[p].l)}${m}</span><b>${v}</b></div>`:'<div></div>';
+ $('mid').innerHTML=row(i.s,`${bs.r} (${bs.b})`,' *')+row(i.bo,`${bw.w}/${bw.r} (${ovs(bw.b)})`)+row(i.n,`${bn.r} (${bn.b})`)+`<div><span>${S.inn.length>1?S.inn.slice(0,-1).map(x=>x.t+' '+sc(x)).join(', '):TN[other(i.t)]+' bowling'}</span></div>`;
+ delete i.bat.x;
+ $('balls').innerHTML=i.last.length?'This over '+i.last.map(x=>`<i class="${x[0]==='W'?'w':x==='4'||x==='6'?'f':''}">${esc(x)}</i>`).join(''):esc(S.status||(i.b?'New over':'Practice field until the toss.'));
+ const opt=(l,s)=>l.map(p=>`<option value="${p}"${p===s?' selected':''}>${esc(P[p].f[0]+' '+P[p].l)}</option>`).join('');
+ const nb=S.xi[i.t].filter(p=>!i.bat[p]?.out);
+ $('pick').innerHTML=`<label>Batting<select id="pt"${i.b?' disabled':''}><option value="AUS"${i.t==='AUS'?' selected':''}>Australia</option><option value="NZ"${i.t==='NZ'?' selected':''}>New Zealand</option></select></label><label>Bowler<select id="pb">${opt(S.xi[other(i.t)],i.bo)}</select></label><label>On strike<select id="ps">${opt(nb,i.s)}</select></label><label>Non-striker<select id="pn">${opt(nb,i.n)}</select></label>`;
+ const done=i.w>=10||!i.s||!i.n;document.querySelectorAll('#pad button').forEach(b=>b.disabled=done);$('undo').disabled=!undo.length;
+ drawGuide();drawField();save()}
+$('pick').addEventListener('change',e=>{snap();const i=cur(),v=e.target.value;
+ if(e.target.id==='pt')S.inn[S.inn.length-1]=inning(v);
+ if(e.target.id==='pb'){i.bo=v;i.ovr=0;i.mix=i.b%6!==0}
+ if(e.target.id==='ps'){if(v===i.n)i.n=i.s;i.s=v}
+ if(e.target.id==='pn'){if(v===i.s)i.s=i.n;i.n=v}draw()});
+
+/* scoring */
+const snap=()=>{undo.push(JSON.stringify(S));if(undo.length>40)undo.shift()};
+const PAD=[['0','Dot'],['1','1'],['2','2'],['3','3'],['4','4'],['6','6'],['W','Wicket'],['RO','Run out'],['wd','Wide'],['nb','No ball'],['by','Bye'],['b4','4 byes']];
+$('pad').innerHTML=PAD.map(([v,l])=>`<button data-v="${v}" class="${v==='W'||v==='RO'?'wk':''}" style="${l.length>4?'font-size:18px':''}">${l}</button>`).join('');
+$('pad').addEventListener('click',e=>{const v=e.target.dataset.v;if(v)ball(v)});
+const word=n=>['no run','one run','two runs','three runs','four','','six'][n];
+function ball(v){snap();const i=cur(),s=i.s,bo=i.bo,b=B(i,s),w=W(i,bo),A=P[bo].l+' to '+P[s].l;let line,pop='',legal=true,swap=false;
+ S.status='';if(i.b%6===0&&i.fin){i.last=[];i.fin=false}
+ if(/^\d$/.test(v)){const n=+v;b.r+=n;b.b++;w.r+=n;i.r+=n;i.ovr+=n;if(n===4)b.f++;if(n===6)b.x++;swap=n%2;line=`${A}, ${word(n)}.`;
+  if(n===4||n===6){pop=n===4?'FOUR':'SIX';line+=` ${P[s].l} moves to ${b.r}.`}
+  if([50,100,150,200].some(m=>b.r>=m&&b.r-n<m))line+=` That is ${b.r>=100?'a hundred, he goes to '+b.r:'his fifty'}!`}
+ else if(v==='W'||v==='RO'){b.b++;b.out=true;i.w++;if(v==='W')w.w++;pop=v==='W'?'OUT':'RUN OUT';
+  line=v==='W'?`Out! ${P[bo].l} gets ${P[s].l} for ${b.r}. ${TN[i.t]} are ${i.w} for ${i.r}.`:`Run out! ${P[s].l} has to go for ${b.r}. ${TN[i.t]} are ${i.w} for ${i.r}.`}
+ else if(v==='wd'){legal=false;i.r++;w.r++;i.ovr++;line=`${A}, wide.`}
+ else if(v==='nb'){legal=false;i.r++;w.r++;i.ovr++;b.b++;line=`${A}, no ball.`}
+ else{const n=v==='b4'?4:1;b.b++;i.r+=n;swap=n%2;line=`${A}, ${n===1?'a bye':'four byes'}.`}
+ i.last.push(v==='0'?'•':v==='RO'?'W':v==='by'?'1b':v==='b4'?'4b':v);
+ if(legal){i.b++;w.b++}
+ if(b.out){i.s=S.xi[i.t].find(p=>p!==i.n&&!i.bat[p]?.out)||null;if(i.s&&i.w<10)line+=` ${P[i.s].f} ${P[i.s].l} is the new batter.`}
+ if(swap)[i.s,i.n]=[i.n,i.s];
+ if(i.w>=10)line+=` ${TN[i.t]} are all out for ${i.r}.`;
+ else if(legal&&i.b%6===0){if(i.ovr===0&&!i.mix)w.m++;i.mix=false;i.ovr=0;i.fin=true;[i.s,i.n]=[i.n,i.s];
+  const nx=i.prev&&i.prev!==bo?i.prev:S.xi[other(i.t)].find(p=>p!==bo&&P[p].k==='pace'&&!['green','mitchell'].includes(p));i.prev=bo;i.bo=nx||bo;
+  line+=` End of over ${i.b/6}, ${TN[i.t]} ${i.w} for ${i.r}. ${P[i.bo].l} to bowl from the other end.`}
+ flyBall();
+ draw();call([line],pop)}
+$('undo').onclick=()=>{if(undo.length){S=JSON.parse(undo.pop());draw();cap('Last change undone.')}};
+$('swap').onclick=()=>{snap();const i=cur();[i.s,i.n]=[i.n,i.s];draw()};
+$('endinn').onclick=()=>{const i=cur();if(!i.b)return cap('This innings has not started yet.');if(S.inn.length>3)return cap('That was the fourth innings.');snap();S.inn.push(inning(other(i.t)));draw();call([`That is the end of the innings. ${TN[i.t]} finish on ${i.w>=10?i.r:i.w+' for '+i.r}.`])};
+let sure=0;$('reset').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('reset').textContent='Tap again to clear';setTimeout(()=>$('reset').textContent='Clear match',4000);return}snap();const xi=S.xi;S=fresh();S.xi=xi;sure=0;$('reset').textContent='Clear match';draw();cap('Match cleared. Undo brings it back.')};
+$('names').onclick=()=>{showPos=!showPos;$('names').textContent=showPos?'Show names':'Show positions';drawField()};
+$('flip').onclick=()=>{flip=!flip;$('field').querySelector('svg').style.transform=flip?'rotate(180deg)':'';drawField()};
+$('resetfield').onclick=()=>{delete S.custom[cur().bo];draw()};
+
+/* plain-English help */
+const START={now:'Play hasn’t started. At the toss, one captain chooses to bat or bowl first.',why:'New Zealand lead the four-Test series 1-0, so a win here means Australia can’t win the series. Australia need this one to level it.',watch:'The first hour. A new ball swings and bounces more, so batters often take care early.',terms:[{term:'Test',meaning:'The longest form of cricket, played over up to five days.'},{term:'Toss',meaning:'A coin flip that decides who chooses to bat or bowl first.'}]};
+function drawGuide(){const g=S.guide||(cur().b?null:START);
+ if(!g){$('guide').innerHTML=`<p>${esc(TN[cur().t])} are batting and have made ${cur().r} runs, with ${cur().w} of their 10 wickets gone. ${esc(TN[other(cur().t)])} are trying to get the rest out.</p>`;return}
+ const old=g.b!==undefined&&(g.n!==S.inn.length||cur().b-g.b>30);
+ $('guide').innerHTML=`<p>${esc(g.now)}</p>${old?'<p class="note">Written a few overs ago, so the score has moved on.</p>':''}${g.why?`<div><h3>Why it matters</h3><p>${esc(g.why)}</p></div>`:''}${g.watch?`<div><h3>Watch for</h3><p>${esc(g.watch)}</p></div>`:''}${g.terms?.length?`<dl>${g.terms.map(t=>`<div><dt>${esc(t.term)}</dt><dd>${esc(t.meaning)}</dd></div>`).join('')}</dl>`:''}`}
+const JOB={'wicketkeeper':'Crouches behind the stumps to catch balls the batter misses or edges.','first slip':'Stands beside the keeper to catch balls that skim off the edge of the bat.','second slip':'Next to first slip, waiting for the same thin edges.','third slip':'An extra slip catcher, a sign the bowling side is attacking.','gully':'Catches harder edges that fly wider than the slips.','point':'Level with the batter on the side the bat faces, stopping hard square hits.','cover':'Stops drives hit through the front of the bat’s side of the field.','extra cover':'Between cover and mid-off, stopping powerful drives.','mid-off':'Near the bowler on the bat’s side, stopping straight drives.','mid-on':'Near the bowler on the batter’s leg side, stopping straight hits.','midwicket':'On the leg side, stopping balls worked or pulled away.','short midwicket':'A close catcher for balls chipped to the leg side.','square leg':'Level with the batter on the leg side, behind their back as they face up.','backward square leg':'Just behind square on the leg side, for sweeps and glances.','fine leg':'Near the boundary behind the batter on the leg side, saving four runs.','third':'Near the boundary behind the slips, stopping edges that get through.','deep point':'On the boundary square of the bat, saving four runs.','deep cover':'On the boundary to cut off drives.','long-off':'On the straight boundary behind the bowler, on the bat’s side.','long-on':'On the straight boundary behind the bowler, on the leg side.','deep midwicket':'On the leg-side boundary, there to catch big hits.','deep square leg':'On the boundary level with the batter, for pulls and sweeps.','long leg':'On the boundary behind the batter, wider than fine leg.','short leg':'Very close to the bat with a helmet on, for balls that pop up.','silly point':'Very close to the bat on the other side. The name is a warning.','leg slip':'Like a slip, but on the leg side for fine glances.','bowling':'Bowls six balls in a row, trying to get the batter out.','on strike':'Facing the bowler now, trying to score runs without getting out.','non-striker':'The batting partner at the bowler’s end. They swap ends when they run.'};
+
+/* player sheet */
+const dlg=$('dlg');dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+const figs=o=>`<div class="fig">${Object.entries(o).map(([k,v])=>`<div><b>${esc(typeof v==='number'&&v%1?v.toFixed(2):typeof v==='number'?v.toLocaleString('en-AU'):v)}</b>${esc(k)}</div>`).join('')}</div>`;
+function openP(id){const p=P[id],q=spots().find(x=>x.id===id),i=cur(),{at}=setup();let m='';
+ S.inn.forEach((n,k)=>{const b=n.bat[id],w=n.bowl[id],nm=S.inn.length>1?`, innings ${k+1}`:'';
+  if(b&&(b.b||b.out||b.r))m+=`<div><span>Batting${nm}${b.out?(b.how?': '+esc(b.how):', out'):', not out'}</span>${figs({Runs:b.r,Balls:b.b,'4s / 6s':b.f+' / '+b.x,'Strike rate':b.b?+(b.r/b.b*100).toFixed(1)+'':'–'})}</div>`;
+  if(w&&(w.b||w.r))m+=`<div><span>Bowling${nm}</span>${figs({Overs:ovs(w.b),Maidens:w.m,Runs:w.r,Wickets:w.w})}</div>`});
+ const sub=D.filter(x=>x.t===p.t&&!S.xi[p.t].includes(x.id));
+ dlg.innerHTML=`<div class="hd"><div>${av(p,q?.role||'field')}</div><div><h2 id="dn">${p.f} ${p.l}</h2><p>${TN[p.t]}${q?', '+q.pos:''}</p></div></div><div class="bd">
+ ${q&&JOB[q.pos]?`<p>${JOB[q.pos]}</p>`:''}
+ <div><h3>This match</h3>${m||'<p>Yet to bat or bowl.</p>'}</div>
+ <div><h3>Test career</h3>${Object.keys(p.c).length?figs(p.c):'<p>Debuted this series, so no earlier Tests.</p>'}</div>
+ <p>${p.h==='L'?'Left':'Right'}-hand bat${p.bw?', '+p.bw.toLowerCase():''}. ${p.s}</p>
+ ${edit&&at[id]?`<label>Fielding at<select id="dpos">${Object.keys(POS).map(n=>`<option${n===q.pos?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
+ ${edit&&sub.length&&!i.b?`<label>Not playing? Swap in<select id="dsub"><option value="">Choose a player</option>${sub.map(x=>`<option value="${x.id}">${x.f} ${x.l}</option>`).join('')}</select></label>`:''}
+ <div class="acts">${edit&&at[id]?'<button id="dbowl">Put on to bowl</button>':''}<button class="go" id="dx">Close</button></div></div>`;
+ $('dx').onclick=()=>dlg.close();
+ if($('dpos'))$('dpos').onchange=e=>{setPos(id,POS[e.target.value]);dlg.close()};
+ if($('dsub'))$('dsub').onchange=e=>{if(!e.target.value)return;snap();const x=S.xi[p.t];x[x.indexOf(id)]=e.target.value;i.s=i.n=null;dlg.close();draw()};
+ if($('dbowl'))$('dbowl').onclick=()=>{snap();i.bo=id;i.mix=i.b%6!==0;dlg.close();draw();call([`${p.f} ${p.l} comes on to bowl.`])};
+ dlg.showModal()}
+
+/* call and captions */
+let tts=null,sound=false,ccOn=true,timer=0,lines=[];
+function cap(t){$('cap').textContent=ccOn?t:''}
+function log(t){const e=document.createElement('p'),a=document.createElement('time'),b=document.createElement('span');a.textContent=new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}).replace(/\s/g,'');b.textContent=t;e.append(a,b);$('log').prepend(e);while($('log').children.length>120)$('log').lastChild.remove()}
+function flyBall(){const d=$('dot');d.className='';d.offsetWidth;if(!flip)d.className='fly'}
+function show(pop){if(!pop)return;const o=$('pop');o.textContent=pop;o.className='';o.offsetWidth;o.className='on'}
+let said={id:'',lines:[],pop:''};
+function call(ls,pop=''){ls=ls.filter(Boolean).map(x=>String(x).slice(0,400));if(!ls.length)return;said={id:Date.now().toString(36),lines:ls,pop};lines=ls;ls.forEach(log);show(pop);run();push()}
+function run(){clearTimeout(timer);
+ if(sound&&tts){cap(lines[0]);tts.speak(lines.map((text,n)=>({text,voice:'rounded',id:'l'+n}))).catch(e=>{if(e?.code==='not_granted'){tts=null;$('voice').hidden=true}if(e?.code==='rate_limited')cap('The voice needs a rest. Captions carry on.')});return}
+ let n=0;const step=()=>{cap(lines[n]);if(++n<lines.length)timer=setTimeout(step,Math.max(2600,lines[n-1].length*65))};step()}
+$('cc').onclick=()=>{ccOn=!ccOn;$('cc').classList.toggle('on',ccOn);$('cc').setAttribute('aria-pressed',ccOn);cap(ccOn?lines[lines.length-1]||'':'')};
+$('voice').onclick=()=>{if(!tts)return cap('The spoken call is not available here. Captions still work.');sound=!sound;$('voice').textContent=sound?'Mute call':'Play call';$('voice').classList.toggle('on',sound);$('voice').setAttribute('aria-pressed',sound);if(sound){if(!lines.length)lines=[intro()];run()}else tts.stop()};
+const intro=()=>{const i=cur();return i.b?`${TN[i.t]} are ${i.w} for ${i.r} after ${ovs(i.b)} overs.`:'Welcome to the MCG. Australia have named their side, New Zealand name theirs at the toss, and the first ball is at ten thirty.'};
+
+/* web update */
+let sample=null,busy=false,autoT=0;
+const num=v=>Math.max(0,Math.floor(Number(v)||0)),toB=o=>{const[a,b]=String(o??0).split('.');return num(a)*6+Math.min(5,num(b))};
+const norm=s=>String(s||'').toLowerCase().replace(/[^a-z ]/g,'').trim();
+const find=(n,t)=>{const x=norm(n).split(' ').pop();return x&&D.find(p=>p.t===t&&p.l.toLowerCase()===x&&!(x==='fisher'&&0))?.id};
+const PROMPT=()=>`Search the web for the LIVE score of the men's cricket Test Australia v New Zealand, 3rd Test, Melbourne Cricket Ground, started 26 December 2026. The time now is ${new Date().toString()}. Prefer the newest live scorecard or ball-by-ball text (cricket.com.au, ESPNcricinfo, ABC, Cricbuzz). Do not confuse it with other matches or years.
+Return only JSON:
+{"found":bool,"status":"short state of play, under 60 characters","asOf":"the time or over the source was current to","nzXI":[11 names, or []],"innings":[{"team":"AUS"|"NZ","runs":int,"wickets":int,"overs":"12.3","batting":[{"name":"","runs":int,"balls":int,"fours":int,"sixes":int,"out":bool,"how":"c Carey b Boland"}],"bowling":[{"name":"","overs":"5.2","maidens":int,"runs":int,"wickets":int}]}],"striker":"","nonStriker":"","bowler":"","field":[{"name":"","position":"first slip"}],"guide":{"now":"","why":"","watch":"","terms":[{"term":"","meaning":""}]},"call":[strings],"sources":[urls]}
+innings: every innings of THIS match in order, the current one last; [] if play has not begun. Use only figures you found: never guess, and leave a string empty or a list short if unknown. found is false if you have no score or news of this match. field: only fielders whose position a source explicitly states now; usually []. Allowed positions: ${Object.keys(POS).join(', ')}.
+call: 4 to 7 sentences for a radio caller to speak, in your own original words, warm and vivid but strictly factual, covering the score and the latest events you found. Never copy commentary text and never name a real commentator.
+guide: for someone who knows almost nothing about cricket. now: 2 or 3 short sentences on what is happening and who is on top. why: 1 or 2 sentences on why it matters or what each side is trying to do. watch: one thing to look for next, as a possibility and never a prediction. terms: 1 to 3 cricket words that you used in call or guide, each explained in one plain sentence. Use only figures you found, and explain any jargon.`;
+async function sync(){if(busy)return;if(!sample){$('syncnote').textContent='Web updates are not available in this view. Open the page in the Claude app while signed in, or score it from your seat.';return}
+ busy=true;lastSync=Date.now();$('sync').disabled=true;$('sync').textContent='Looking…';
+ try{const r=await sample.json(PROMPT(),{webSearch:true});apply(r)}
+ catch(e){const c=e?.code;$('syncnote').textContent=c==='rate_limited'?'You have hit a usage limit, so autopilot is off. Try again later.':c==='not_granted'?'Updates need your permission to ask Claude. Tap Update once to try again.':'That update did not come through. Check your signal and try again.';if(c==='rate_limited'||c==='not_granted'){flying=false;plan()}}
+ busy=false;$('sync').disabled=false;$('sync').textContent='Update once'}
+function apply(r){const tm=new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
+ const urls=(Array.isArray(r?.sources)?r.sources:[]).filter(u=>/^https:\/\//.test(u)).slice(0,4);$('src').replaceChildren(...urls.map(u=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';try{a.textContent=new URL(u).hostname}catch{a.textContent='Source'}return a}));
+ if(!r?.found){$('syncnote').textContent=`Checked at ${tm}: no score found for this match yet.`;return}
+ snap();let msg=`Checked at ${tm}${r.asOf?'. Source current to: '+String(r.asOf).slice(0,80):''}.`;
+ const xi=[...new Set((Array.isArray(r.nzXI)?r.nzXI:[]).map(n=>find(n,'NZ')).filter(Boolean))];if(xi.length===11)S.xi.NZ=xi;
+ const inn=(Array.isArray(r.innings)?r.innings:[]).filter(x=>x&&TN[x.team]).slice(0,4).map(x=>{const n=inning(x.team);n.r=num(x.runs);n.w=Math.min(10,num(x.wickets));n.b=toB(x.overs);
+  for(const b of x.batting||[]){const id=find(b.name,x.team);if(id)n.bat[id]={r:num(b.runs),b:num(b.balls),f:num(b.fours),x:num(b.sixes),out:!!b.out,how:b.out?String(b.how||'').slice(0,60):''}}
+  for(const b of x.bowling||[]){const id=find(b.name,other(x.team));if(id)n.bowl[id]={b:toB(b.overs),m:num(b.maidens),r:num(b.runs),w:num(b.wickets)}}return n});
+ for(const n of inn)for(const[t,o]of[[n.t,n.bat],[other(n.t),n.bowl]])for(const id in o)if(!S.xi[t].includes(id)){const x=S.xi[t],k=x.findLastIndex(p=>!inn.some(m=>m.bat[p]||m.bowl[p]));if(k>=0)x[k]=id}
+ const tot=a=>a.reduce((t,x)=>t+x.b,0);
+ if(inn.length&&(inn.length<S.inn.length||tot(inn)<tot(S.inn)))msg+=' Your own scoring is ahead of the web, so I kept your numbers.';
+ else if(inn.length){const old=cur(),n=inn[inn.length-1],same=inn.length===S.inn.length&&old.t===n.t;S.inn=inn;
+  const not=S.xi[n.t].filter(p=>n.bat[p]&&!n.bat[p].out);
+  n.s=find(r.striker,n.t)||not[0]||null;n.n=find(r.nonStriker,n.t)||not.find(p=>p!==n.s)||null;n.bo=find(r.bowler,other(n.t))||(same?old.bo:null);if(same)n.prev=old.prev;n.mix=n.b%6!==0;n.fin=!n.mix;
+  if(n.b===0&&same){n.s??=old.s;n.n??=old.n}}
+ S.status=String(r.status||'').slice(0,80);const g=r.guide;if(g?.now)S.guide={now:String(g.now).slice(0,600),why:String(g.why||'').slice(0,400),watch:String(g.watch||'').slice(0,300),terms:(Array.isArray(g.terms)?g.terms:[]).slice(0,3).map(t=>({term:String(t?.term||'').slice(0,40),meaning:String(t?.meaning||'').slice(0,240)})),b:cur().b,n:S.inn.length};seat();
+ for(const f of Array.isArray(r.field)?r.field:[]){const i=cur(),id=find(f?.name,other(i.t)),q=POS[norm(f?.position)]||POS[String(f?.position).toLowerCase()];if(id&&q)(S.custom[i.bo]??={})[id]=q}
+ $('syncnote').textContent=msg;draw();call(Array.isArray(r.call)?r.call.slice(0,8):[])}
+$('sync').onclick=sync;
+let lastSync=0,flying=false;const due=()=>{if(flying&&host&&!document.hidden&&Date.now()-lastSync>=+$('auto').value*6e4-500)sync()};
+function plan(){clearInterval(autoT);if(flying)autoT=setInterval(due,15e3);$('pilot').textContent=flying?'Stop autopilot':'Start autopilot';$('pilot').setAttribute('aria-pressed',flying);awake()}
+let lock=null;async function awake(){try{if(flying&&!document.hidden)lock??=await navigator.wakeLock?.request('screen');else{await lock?.release();lock=null}}catch{lock=null}}
+$('pilot').onclick=()=>{flying=!flying;try{localStorage.setItem('bdt26fly',flying?'1':'')}catch{}plan();if(flying)sync()};
+document.addEventListener('visibilitychange',()=>{lock=null;awake()});
+document.addEventListener('visibilitychange',due);
+$('auto').onchange=due;
+
+/* live link: the host writes one document, everyone else follows it */
+const ME=Math.random().toString(36).slice(2);
+let doc=null,ready=false,sending=false,again=false,wait=0,sent='',seen='',liveAt=0,down='';
+const body=()=>JSON.stringify({s:S,said});
+function push(){if(!host||!ready)return;const b=body();if(b!==sent)try{localStorage.setItem('bdt26live',JSON.stringify({b,at:Date.now()}))}catch{}clearTimeout(wait);wait=setTimeout(flush,250)}
+async function flush(){if(sending){again=true;return}const b=body();if(b===sent)return note();sending=true;
+ try{const at=Date.now();await doc.set({...JSON.parse(b),at,by:ME});sent=b;liveAt=at;down='';if(b===body())try{localStorage.removeItem('bdt26live')}catch{}}
+ catch(e){down=e?.code==='revoked'||e?.code==='not_granted'?'Live sharing has stopped. Reopen the page.':'Not sent yet. Trying again…';if(!/revoked|not_granted|invalid/.test(e?.code||''))setTimeout(push,5e3)}
+ sending=false;note();if(again){again=false;push()}}
+function ago(){const m=Math.floor((Date.now()-liveAt)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':'over a day ago'}
+function note(){$('livenote').textContent=down||(liveAt?(host?'':'Live. Updated ')+ago():host?'You are the host. Nothing sent yet.':'Updates start just before play, at 10:30am.')}
+function take(d){if(!d?.s||d.s.v!==1||!Array.isArray(d.s.inn))return;
+ S=structuredClone(d.s);liveAt=Number(d.at)||0;down='';
+ const c=d.said||{},ls=(Array.isArray(c.lines)?c.lines:[]).map(String),fresh1=seen&&c.id!==seen;seen=c.id||'-';said={id:c.id||'',lines:ls,pop:String(c.pop||'')};
+ draw();note();if(!ls.length)return;
+ if(fresh1){lines=ls;ls.forEach(log);if(/ to .+,/.test(ls[0])||c.pop)flyBall();show(said.pop);run()}
+ else if(lines[0]!==ls[0]){lines=ls;ls.forEach(log);cap(ls[ls.length-1])}}
+function mode(){document.body.classList.toggle('edit',edit);$('preview').textContent=edit?'See viewer page':'Back to hosting';$('preview').setAttribute('aria-pressed',!edit)}
+$('preview').onclick=()=>{edit=!edit;mode()};
+let polling=false;
+async function start(){if(polling||document.hidden)return;polling=true;
+ try{const q=await fetch('/api/state');if(!q.ok)throw 0;const d=await q.json();down='';
+  if(d?.r&&d.id!==seen){seen=d.id;liveAt=Number(d.at)||0;S=fresh();apply(d.r)}}
+ catch{down='No connection. Showing the last update.'}
+ polling=false;note()}
+setInterval(start,45e3);document.addEventListener('visibilitychange',start);
+
+draw();lines=[intro()];cap(lines[0]);setInterval(()=>{$('fix').textContent=clock();note()},3e4);
+start().catch(()=>{down='Live updates are unavailable. Reopen the page to try again.';note()});
+function phoneVoice(){if(!('speechSynthesis'in window))return null;const sy=speechSynthesis;let job=0,keep;return{
+ stop(){job++;sy.cancel()},
+ async speak(ls){sy.cancel();const me=++job,pick=sy.getVoices().find(x=>/en[-_]AU/i.test(x.lang));
+  for(const l of ls){if(me!==job)return;cap(l.text);await new Promise(k=>{keep=new SpeechSynthesisUtterance(l.text);keep.lang='en-AU';if(pick)keep.voice=pick;keep.onend=keep.onerror=k;sy.speak(keep)})}}}}
+tts=phoneVoice();
+window.claude?.use?.('tts').then(t=>{if(!t)return;tts=t;t.onLine(({id})=>{const n=+String(id).slice(1);if(lines[n])cap(lines[n])})});
+}
+</script>
+</body>
+</html>

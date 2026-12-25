@@ -1,0 +1,38 @@
+name: Update the match
+on:
+  workflow_dispatch:
+  schedule:
+    # Every 5 minutes, 10am to 6:59pm Melbourne time, 26 to 30 December.
+    # The script itself only calls OpenAI from 10:25am to 6:10pm.
+    - cron: '2-57/5 23 25-29 12 *'
+    - cron: '2-57/5 0-7 26-30 12 *'
+permissions:
+  contents: write
+concurrency:
+  group: update-match
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the last update
+        run: |
+          mkdir -p live
+          if git fetch --depth=1 origin live; then git show FETCH_HEAD:live.json > live/live.json || rm -f live/live.json; fi
+      - name: Look up the match
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DAILY_CAP: '100'
+        run: node scripts/update.mjs
+      - name: Send it out
+        run: |
+          [ -f live/live.json ] || exit 0
+          if git show FETCH_HEAD:live.json 2>/dev/null | cmp -s - live/live.json; then exit 0; fi
+          cp vercel.json live/
+          cd live
+          git init -q -b live
+          git add live.json vercel.json
+          git -c user.name='match-bot' -c user.email='actions@users.noreply.github.com' commit -qm 'Live update'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live
