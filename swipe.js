@@ -9,7 +9,8 @@ const rnd = (a, b) => a + Math.random() * (b - a), hyp = Math.hypot, cl = (v, a,
 const inside = (x, y) => ((x - C.x) / C.rx) ** 2 + ((y - C.y) / C.ry) ** 2 < 1;
 
 class Game {
-  constructor(on) { this.on = on; this.balls = 0; this.runs = 0; this.wk = 0; this.over = []; this.view = 'ready'; this.t = 0; this.msg = ''; this.swing = null; }
+  // o: spots (fielders), runner (decides runs), choose (you pick the throw), sharp (close catchers react), lead (head start for the non-striker)
+  constructor(on, o = {}) { this.on = on; this.o = o; this.balls = 0; this.runs = 0; this.wk = 0; this.over = []; this.view = 'ready'; this.t = 0; this.msg = ''; this.swing = null; }
   bowl() {
     this.view = 'close'; this.t = -.75; this.dur = rnd(.78, 1.2); this.line = rnd(-1, 1); this.bounce = rnd(.5, .68); this.curve = rnd(-.5, .5);
     this.swing = null; this.hit = null; this.hit0 = 0; this.done = 0; this.leg = null; this.msg = ''; this.got = 0; this.on.change(this);
@@ -26,8 +27,8 @@ class Game {
   }
   field() {
     const h = this.hit, v = 66 + h.p * 262;
-    this.view = 'top'; this.t = 0; this.b = { x: BAT.x, y: BAT.y, vx: Math.cos(h.ang) * v, vy: Math.sin(h.ang) * v, air: h.loft ? .95 : 0, z: 0, st: 'hit' };
-    this.f = SPOTS.map(([x, y]) => ({ x: x + rnd(-9, 9), y: y + rnd(-9, 9), r: rnd(.2, .45) }));
+    this.pick = null; this.view = 'top'; this.t = 0; this.b = { x: BAT.x, y: BAT.y, vx: Math.cos(h.ang) * v, vy: Math.sin(h.ang) * v, air: h.edge ? .42 : h.loft ? .95 : 0, z: 0, st: 'hit' }; this.b.a0 = this.b.air || 1; this.b.h = h.edge ? .3 : 1;
+    const j = this.o.spots ? 2 : 9; this.f = (this.o.spots || SPOTS).map(([x, y]) => ({ x: x + rnd(-j, j), y: y + rnd(-j, j), r: rnd(.2, .45) }));
     this.f.push({ x: 170, y: 292, r: .2, k: 1 }, { x: 158, y: 172, r: .4 });
     this.leg = null; this.done = 0; this.on.change(this);
   }
@@ -37,6 +38,10 @@ class Game {
     const r = o.runs ?? this.done; this.balls++; this.runs += r; if (o.out) this.wk++;
     this.over.push(o.out ? 'W' : r ? String(r) : '•'); this.got = r; this.msg = msg; this.sub = sub; this.end = 1.5; this.on.change(this);
   }
+  nearest() { const b = this.b; return hyp(b.x - BAT.x, b.y - BAT.y) < hyp(b.x - BOW.x, b.y - BOW.y) ? BAT : BOW; }
+  throwTo(e) { const b = this.b; if (b.st !== 'held' && b.st !== 'choose') return; b.st = 'throw'; b.to = e; b.d = hyp(e.x - b.x, e.y - b.y); b.sx = b.x; b.sy = b.y; b.g = 0; this.on.change(this); }
+  // seconds the runner heading for this end has been going. The non-striker gets the head start.
+  going(e) { return this.leg.t + (((e === BOW) === !(this.done % 2)) ? 0 : this.o.lead || 0); }
   chaser() { // whoever can reach the ball's path soonest
     const b = this.b; let best = null, bt = 1e9;
     for (const f of this.f) for (let s = 0; s < 5; s += .1) {
@@ -62,33 +67,32 @@ class Game {
     const b = this.b;
     if (this.leg && !(this.end && this.b.st === 'dead')) { this.leg.t += dt; if (this.leg.t >= RUN) { this.leg = null; this.done++; this.on.change(this); } }
     if (this.end) return;
+    if (this.o.runner && !this.leg && b.st !== 'dead' && this.o.runner(this)) this.run();
     if (b.st === 'hit') {
       const k = Math.exp(-DRAG * dt); b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= k; b.vy *= k;
-      const up = b.air > 0; if (up) { b.air -= dt; b.z = Math.sin(Math.PI * cl(b.air / .95, 0, 1)); } else b.z = 0;
+      const up = b.air > 0; if (up) { b.air -= dt; b.z = Math.sin(Math.PI * cl(b.air / b.a0, 0, 1)) * b.h; } else b.z = 0;
       if (!inside(b.x, b.y)) { b.st = 'dead'; this.leg = null; return this.finish(up ? 'SIX' : 'FOUR', up ? 'Over the rope on the full.' : 'All the way to the rope.', { runs: up ? 6 : 4 }); }
       const c = this.chaser();
       for (const f of this.f) {
-        if (this.t < f.r) continue;
+        if (this.t < f.r && !(this.o.sharp && hyp(f.x - b.x, f.y - b.y) < 9)) continue;
         const main = f === c.f, tx = main ? c.x : f.x + (b.x - f.x) * .25, ty = main ? c.y : f.y + (b.y - f.y) * .25, d = hyp(tx - f.x, ty - f.y), s = (main ? FS : 16) * dt;
         if (d > 2) { f.x += (tx - f.x) / d * Math.min(s, d); f.y += (ty - f.y) / d * Math.min(s, d); }
         if (hyp(f.x - b.x, f.y - b.y) < 9 && b.z < .35) {
-          if (up || (this.hit.loft && b.air > -.04)) { b.st = 'dead'; this.leg = null; return this.finish('CAUGHT', 'Straight down a fielder’s throat.', { out: true, runs: 0 }); }
+          if (up) { b.st = 'dead'; this.leg = null; return this.finish('CAUGHT', 'Straight down a fielder’s throat.', { out: true, runs: 0 }); }
           if (hyp(b.vx, b.vy) > 230 && Math.random() < .4) continue; // too hot to handle
           b.st = 'held'; b.by = f; b.wait = GRAB; b.x = f.x; b.y = f.y; break;
         }
       }
     } else if (b.st === 'held') {
       b.wait -= dt;
-      if (b.wait <= 0) {
-        // Throw to whichever end is nearer. With batters running, either end can go.
-        const e = hyp(b.x - BAT.x, b.y - BAT.y) < hyp(b.x - BOW.x, b.y - BOW.y) ? BAT : BOW;
-        b.st = 'throw'; b.to = e; b.d = hyp(e.x - b.x, e.y - b.y); b.sx = b.x; b.sy = b.y; b.g = 0;
-      }
+      if (b.wait <= 0) { if (this.o.choose && this.leg && !this.pick) { b.st = 'choose'; b.wait = 1.1; this.on.change(this); } else this.throwTo(this.pick || this.nearest()); }
+    } else if (b.st === 'choose') {
+      b.wait -= dt; if (b.wait <= 0) this.throwTo(this.nearest());
     } else if (b.st === 'throw') {
       b.g += dt * THROW; const p = b.d ? cl(b.g / b.d, 0, 1) : 1; b.x = b.sx + (b.to.x - b.sx) * p; b.y = b.sy + (b.to.y - b.sy) * p; b.z = Math.sin(p * Math.PI) * .5;
       if (p >= 1) {
         b.st = 'dead';
-        if (this.leg && this.leg.t < RUN * .97) { const short = this.leg.t / RUN; this.leg.stop = 1; return this.finish('RUN OUT', short > .8 ? 'So close. Just short of the line.' : 'Caught in the middle of the pitch.', { out: true }); }
+        if (this.leg && this.going(b.to) < RUN * .97) { const short = this.going(b.to) / RUN; this.leg.stop = 1; return this.finish('RUN OUT', short > .8 ? 'So close. Just short of the line.' : 'Caught in the middle of the pitch.', { out: true }); }
         if (this.leg) { this.done++; this.leg = null; }
         const n = this.done; this.finish(n ? (n === 1 ? '1 RUN' : n + ' RUNS') : 'NO RUN', n ? 'Safely home.' : 'You stayed put.');
       }
@@ -135,7 +139,7 @@ function top(c, g) {
   c.beginPath(); c.ellipse(C.x, C.y, C.rx, C.ry, 0, 0, 7); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
   c.fillStyle = '#d9c48a'; c.fillRect(158, 172, 24, 102); limb(c, [[154, BAT.y], [186, BAT.y]], 2, '#fff'); limb(c, [[154, BOW.y], [186, BOW.y]], 2, '#fff');
   [270, 176].forEach(y => { [-4, 0, 4].forEach(d => limb(c, [[170 + d, y - 2], [170 + d, y + 3]], 2, '#7a4a1c')); });
-  const p = g.leg ? cl(g.leg.t / RUN, 0, 1) : 0, flip = g.done % 2, y1 = BAT.y + (BOW.y - BAT.y) * (flip ? 1 - p : p), y2 = BAT.y + (BOW.y - BAT.y) * (flip ? p : 1 - p), j = g.leg ? Math.sin(g.t * 22) * 1.2 : 0;
+  const p = g.leg ? cl(g.leg.t / RUN, 0, 1) : 0, flip = g.done % 2, y1 = BAT.y + (BOW.y - BAT.y) * (flip ? 1 - p : p), P2 = g.leg ? cl((g.leg.t + (g.o.lead || 0)) / RUN, 0, 1) : 0, y2 = BAT.y + (BOW.y - BAT.y) * (flip ? P2 : 1 - P2), j = g.leg ? Math.sin(g.t * 22) * 1.2 : 0;
   g.f.forEach(f => man(c, f.x, f.y, f === g.b.by ? '#d3222f' : '#141414')); man(c, 158 + j, y1, '#0b6b3d', { bat: 1, ring: 1 }); man(c, 182 - j, y2, '#0b6b3d', { bat: 1 });
   const b = g.b, z = b.z * 34; if (z > 1) oval(c, b.x, b.y, 4, 2.4, '#08261b88'); oval(c, b.x, b.y - z, 4.6 + b.z * 3, 4.6 + b.z * 3, '#fff'); oval(c, b.x, b.y - z, 3.7 + b.z * 3, 3.7 + b.z * 3, '#d3222f');
   if (b.st === 'throw' && g.leg) { limb(c, [[b.x, b.y - z], [b.to.x, b.to.y]], 1.5, '#ffffff88'); }
@@ -170,4 +174,5 @@ window.swipeGame = (box, { av, best, save, again }) => {
   change(game); raf = requestAnimationFrame(loop); cv.redraw = draw;
 };
 window.swipeGame.Game = Game; window.swipeGame.RUN = RUN;
+window.swipeGame.kit = { W, H, C, BAT, BOW, RUN, FS, THROW, GRAB, SPOTS, rnd, hyp, cl, inside, oval, poly, limb, type, crowd, top, man };
 })();

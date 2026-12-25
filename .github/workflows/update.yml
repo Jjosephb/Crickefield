@@ -6,6 +6,10 @@ on:
         description: 'Only test the quiz writer. Changes nothing on the page.'
         type: boolean
         default: false
+      try_field:
+        description: 'Only test the commentary search on the Adelaide Test. Changes nothing on the page.'
+        type: boolean
+        default: false
   schedule:
     # Checks every 5 minutes, 9am to 6:59pm Melbourne time, 26 to 30 December.
     # The script updates half-hourly from 9am, then every 5 minutes from 10:25am to 6:10pm.
@@ -32,6 +36,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           CRICKETDATA_KEY: ${{ secrets.CRICKETDATA_KEY }}
           TRY_QUIZ: ${{ inputs.try_quiz }}
+          TRY_FIELD: ${{ inputs.try_field }}
           DAILY_CAP: '100'
         run: node scripts/update.mjs
       - name: Send it out

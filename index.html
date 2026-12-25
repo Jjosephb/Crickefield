@@ -99,7 +99,7 @@ section{display:grid;gap:12px}
     <button id="names">Show positions</button><button id="flip">Flip to my seat</button><button id="resetfield" class="run">Reset field</button>
   </div>
   <p class="note run" style="padding:10px 16px 0;max-width:560px;margin:auto">Drag a player and everyone watching sees it move. Tap one for stats, or to change position or bowler. Each field starts as a typical one for the bowler, batter and age of the ball.</p>
-  <p class="note watch" style="padding:10px 16px 0;max-width:560px;margin:auto">Tap a player for career and match stats. Fielders stand in typical spots for the bowler and batter, not tracked positions. This page updates by itself.</p>
+  <p class="note watch" style="padding:10px 16px 0;max-width:560px;margin:auto">Tap a player for career and match stats. <span id="fieldnote"></span> This page updates by itself.</p>
 </div>
 
 <div class="side">
@@ -170,6 +170,7 @@ details .in{display:grid;gap:12px;padding-bottom:14px}
 .gm .o{display:grid;gap:8px}.gm .o button{background:#fff;color:#12291f;border-color:#a9bdb2;text-align:left;padding:10px 14px;line-height:1.3}
 .gm .o button.y{background:#1d7a3f;border-color:#1d7a3f;color:#fff;opacity:1}.gm .o button.n{background:#c4242f;border-color:#c4242f;color:#fff;opacity:1}
 .gm .go{background:#0c3325;color:#fff;border-color:#0c3325}.gm .sm{color:#4b6257;font-size:14px}.gm .big{font:700 56px/1 "Barlow Condensed",Impact,sans-serif}
+.gm fieldset{border:0;padding:0;margin:0}.gm legend{font-weight:600;padding:0 0 6px}.chips{display:flex;flex-wrap:wrap;gap:8px}.gm .chips button{background:#fff;color:#12291f;border-color:#a9bdb2}.gm .chips button[aria-pressed=true]{background:#0c3325;color:#fff;border-color:#0c3325}
 .gm svg.mini{width:min(100%,185px);margin:auto;display:block}
 #bat{width:100%;display:block;border-radius:12px;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}
 </style>
@@ -178,7 +179,9 @@ details .in{display:grid;gap:12px;padding-bottom:14px}
   <div class="games">
     <button data-g="live"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#f3c63f"/><path d="M15 17a7 7 0 1 1 10 6q-3 2-3 5" fill="none" stroke="#08261b" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="35" r="2.600" fill="#08261b"/></svg><b><i id="lqt" style="font-style:normal">Last hour quiz</i><em id="lqn" hidden>New</em></b><span id="lqs"></span></button>
     <button data-g="swipe"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#c4242f"/><path d="M10 33Q18 14 34 12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M27 7l8 5-6 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13" r="5" fill="#f3c63f"/></svg><b>Swipe and run</b><span id="sbest">Swipe to hit, then decide whether to run</span></button>
-    <button data-g="basics"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#fbfaf3"/><path d="M14 12v22M22 12v22M30 12v22" stroke="#b0702a" stroke-width="4" stroke-linecap="round"/><path d="M13 11h9M23 11h8" stroke="#7a4a1c" stroke-width="3" stroke-linecap="round"/></svg><b>Cricket basics</b><span>Five quick questions for beginners</span></button>
+    <button data-g="room"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#fbfaf3"/><path d="M14 12v22M22 12v22M30 12v22" stroke="#b0702a" stroke-width="4" stroke-linecap="round"/><path d="M13 11h9M23 11h8" stroke="#7a4a1c" stroke-width="3" stroke-linecap="round"/></svg><b>Quiz room</b><span>Pick a topic, a level and how many questions</span></button>
+    <button data-g="bowl"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#2f7a57"/><path d="M12 36q2-18 18-24" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/><circle cx="31" cy="12" r="6" fill="#d3222f"/><path d="M28 9q3 3 1 7" fill="none" stroke="#fff" stroke-width="1.500"/></svg><b>You’re the bowler</b><span id="obest">Swipe to bowl, then throw to run them out</span></button>
+    <button data-g="capt"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#0c3325"/><ellipse cx="22" cy="22" rx="16" ry="18" fill="#4fa548"/><rect x="20" y="15" width="4" height="13" fill="#d9c48a"/><g fill="#f3c63f"><circle cx="12" cy="16" r="3"/><circle cx="31" cy="14" r="3"/><circle cx="12" cy="30" r="3"/><circle cx="32" cy="28" r="3"/></g></svg><b>Captain’s challenge</b><span id="cbest">Watch an over, then set your own field</span></button>
     <button data-g="bat"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#4fa548"/><path d="M12 35l15-19 6 5-15 18z" fill="#d9ab62" stroke="#7a4a1c" stroke-width="1.500"/><path d="M29 19l6-8" stroke="#7a4a1c" stroke-width="4" stroke-linecap="round"/><circle cx="13" cy="14" r="5" fill="#d3222f"/></svg><b>Two-over slog</b><span id="bbest">Tap in time to hit 12 balls</span></button>
     <button data-g="spot"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#124431"/><ellipse cx="22" cy="22" rx="14" ry="18" fill="#4fa548"/><rect x="20" y="14" width="4" height="15" fill="#d9c48a"/><circle cx="13" cy="17" r="4" fill="#f3c63f"/></svg><b>Name that position</b><span>Learn where the fielders stand</span></button>
   </div>
@@ -231,7 +234,9 @@ dialog::backdrop{background:#04130dcc}
 <dialog id="dlg" aria-labelledby="dn"></dialog>
 <dialog id="play" aria-labelledby="pt2"><div class="top2"><h2 id="pt2"></h2><button id="px">Close</button></div><div class="gm" id="gm"></div></dialog>
 
+<script src="quizbank.js"></script>
 <script src="swipe.js"></script>
+<script src="games2.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -272,6 +277,9 @@ const POS={'wicketkeeper':[200,112],'first slip':[150,104],'second slip':[101,12
 const SET={
  newball:['first slip','second slip','gully','point','midwicket','square leg','mid-off','mid-on','fine leg'],
  oldball:['first slip','gully','point','cover','midwicket','deep square leg','mid-off','mid-on','fine leg'],
+ spread:['first slip','third','deep point','cover','mid-off','mid-on','midwicket','deep square leg','fine leg'],
+ short:['first slip','gully','short leg','point','mid-off','midwicket','deep square leg','deep midwicket','fine leg'],
+ spinout:['first slip','cover','deep point','mid-off','long-off','long-on','midwicket','deep midwicket','deep square leg'],
  spin:['first slip','short leg','cover','point','short midwicket','deep midwicket','mid-off','mid-on','deep square leg']};
 const CATCH=['ssmith','green','inglis','head','clayton','weatherald','murphy','cummins','boland','hazlewood','mitchell','latham','phillips','ravindra','young','conway','nicholls','foxcroft','santner','nsmith','jamieson','duffy','fisher','henry','rae'];
 const fresh=()=>({v:1,xi:{AUS:['weatherald','head','clayton','ssmith','green','inglis','carey','cummins','murphy','boland','hazlewood'],NZ:['latham','conway','nicholls','ravindra','mitchell','blundell','phillips','nsmith','santner','jamieson','rae']},inn:[inning('NZ')],custom:{},status:'',asOf:''});
@@ -306,13 +314,22 @@ function av(p,role){
  `<path d="M16.500 16Q16 3 30 3t13.500 13z" fill="${cap}"/><path d="M17 15q13-5 26 0l3 3q-16-4-29-1z" fill="${cap}"/><path d="M17 15q13-5 26 0" fill="none" stroke="${trim}" stroke-width="1.100"/><circle cx="30" cy="8.500" r="2.200" fill="${trim}"/>`}</svg>`}
 
 /* field */
+// Commentary first, then the usual spots that don't sit on top of them, closest catchers first.
+const RANK=['first slip','second slip','third slip','gully','leg slip','short leg','silly point'];
+function formation(kind,fw){const want=(fw?.positions||[]).map(p=>p.position).filter((p,n,a)=>POS[p]&&p!=='wicketkeeper'&&a.indexOf(p)===n).slice(0,9),out=[...want],far=(a,b)=>Math.hypot(POS[a][0]-POS[b][0],POS[a][1]-POS[b][1]);
+ for(const gap of[62,40,0])for(const p of SET[kind].concat(SET.oldball)){if(out.length>=9)break;if(!out.includes(p)&&!(fw?.slips>=0&&/^(first|second|third) slip/.test(p))&&out.every(q=>far(p,q)>=gap))out.push(p)}
+ return out.sort((a,b)=>(RANK.indexOf(a)+1||99)-(RANK.indexOf(b)+1||99))}
+const sameType=(n,bo,t)=>{const x=n&&find(n,t);return!x||x===bo||(P[x].k==='spin')===(P[bo].k==='spin')};
+function nameFielders(fw,at,t,slots,fl){for(const p of fw?.positions||[]){const id=p.name&&find(p.name,t),n=slots.indexOf(p.position);if(!id||n<0||!fl.includes(id))continue;const other=fl.find(x=>at[x]===POS[p.position]);if(other&&other!==id)at[other]=at[id];at[id]=POS[p.position]}}
 const near=(x,y)=>Object.entries(POS).reduce((a,[n,[u,v]])=>{const d=(u-x)**2+(v-y)**2;return d<a[1]?[n,d]:a},['',1e9])[0];
 function setup(){const i=cur(),ft=other(i.t),bo=P[i.bo],wk=S.xi[ft].includes(WK[ft])?WK[ft]:S.xi[ft].find(p=>p!==i.bo);
- const age=i.b%480,kind=bo.k==='spin'?'spin':age<180?'newball':'oldball';
+ const age=i.b%480,st=i.bat[i.s],fw=S.setting&&S.setting.inn===S.inn.length-1&&i.b-S.setting.balls<=84&&sameType(S.setting.bowler,i.bo,ft)?S.setting:null;
+ const kind=fw?.style==='short ball'?'short':fw?.style==='defensive'?(bo.k==='spin'?'spinout':'spread'):bo.k==='spin'?(st?.r>=50?'spinout':'spin'):fw?.style==='attacking'||age<180||(st&&st.b<15)?'newball':st?.r>=50?'spread':'oldball';
+ const slots=formation(kind,fw);
  const fl=CATCH.concat(D.map(p=>p.id)).filter((p,n,a)=>a.indexOf(p)===n&&S.xi[ft].includes(p)&&p!==i.bo&&p!==wk);
- const at={[wk]:bo.k==='spin'?[200,150]:POS.wicketkeeper};fl.forEach((p,n)=>at[p]=POS[SET[kind][n]]||[200,500]);
+ const at={[wk]:bo.k==='spin'?[200,150]:POS.wicketkeeper};fl.forEach((p,n)=>at[p]=POS[slots[n]]||[200,500]);nameFielders(fw,at,ft,slots,fl);
  Object.entries(S.custom[i.bo]||{}).forEach(([p,q])=>{if(at[p])at[p]=q});
- return{i,at,wk}}
+ return{i,at,wk,fw}}
 const posName=(id,at,wk)=>id===wk?'wicketkeeper':near(...at[id]);
 function spots(){const{i,at,wk}=setup(),m=P[i.s]?.h==='L',o=[];
  for(const id in at)o.push({id,x:m?400-at[id][0]:at[id][0],y:at[id][1],role:id===wk?'keep':'field',pos:posName(id,at,wk)});
@@ -322,7 +339,7 @@ function spots(){const{i,at,wk}=setup(),m=P[i.s]?.h==='L',o=[];
  return o}
 const box=$('players'),els={};
 function place(e,x,y){if(flip){x=400-x;y=560-y}e.style.left=x/4+'%';e.style.top=y/5.6+'%';e.style.zIndex=Math.round(y/12)}
-function drawField(){const o=spots(),seen={};
+function drawField(){const o=spots(),seen={},fw=setup().fw;$('fieldnote').textContent=fw?`Field set from commentary around over ${fw.over}: ${String(fw.clue).replace(/[.\s]+$/,'')}. The other fielders are in typical spots.`:'Fielders are in typical spots for this bowler, batter and ball until commentary says where they are.';
  for(const q of o){seen[q.id]=1;let e=els[q.id];const p=P[q.id];
   if(!e){e=els[q.id]=document.createElement('button');e.innerHTML='<div style="width:100%"></div><span></span>';e.dataset.id=q.id;box.append(e);hook(e);place(e,q.x<200?-20:420,q.y);e.offsetWidth}
   const k=q.role+q.id;if(e.dataset.k!==k){e.firstChild.innerHTML=av(p,q.role);e.dataset.k=k;if(!first){e.classList.remove('new');e.offsetWidth;e.classList.add('new')}}
@@ -472,7 +489,7 @@ function apply(r){const tm=new Date().toLocaleTimeString('en-AU',{hour:'numeric'
   const not=S.xi[n.t].filter(p=>n.bat[p]&&!n.bat[p].out);
   n.s=find(r.striker,n.t)||not[0]||null;n.n=find(r.nonStriker,n.t)||not.find(p=>p!==n.s)||null;n.bo=find(r.bowler,other(n.t))||(same?old.bo:null);if(same)n.prev=old.prev;n.mix=n.b%6!==0;n.fin=!n.mix;
   if(n.b===0&&same){n.s??=old.s;n.n??=old.n}}
- S.status=String(r.status||'').slice(0,80);const g=r.guide;if(g?.now)S.guide={now:String(g.now).slice(0,600),why:String(g.why||'').slice(0,400),watch:String(g.watch||'').slice(0,300),terms:(Array.isArray(g.terms)?g.terms:[]).slice(0,3).map(t=>({term:String(t?.term||'').slice(0,40),meaning:String(t?.meaning||'').slice(0,240)})),b:cur().b,n:S.inn.length};seat();
+ S.setting=r.setting&&Array.isArray(r.setting.positions)?r.setting:null;S.status=String(r.status||'').slice(0,80);const g=r.guide;if(g?.now)S.guide={now:String(g.now).slice(0,600),why:String(g.why||'').slice(0,400),watch:String(g.watch||'').slice(0,300),terms:(Array.isArray(g.terms)?g.terms:[]).slice(0,3).map(t=>({term:String(t?.term||'').slice(0,40),meaning:String(t?.meaning||'').slice(0,240)})),b:cur().b,n:S.inn.length};seat();
  for(const f of Array.isArray(r.field)?r.field:[]){const i=cur(),id=find(f?.name,other(i.t)),q=POS[norm(f?.position)]||POS[String(f?.position).toLowerCase()];if(id&&q)(S.custom[i.bo]??={})[id]=q}
  $('syncnote').textContent=msg;draw();call(Array.isArray(r.call)?r.call.slice(0,8):[])}
 $('sync').onclick=sync;
@@ -511,19 +528,6 @@ function takeQuiz(q){if(q&&Array.isArray(q.questions)&&q.questions.length&&q.que
 function quizCard(){const b=document.querySelector('[data-g=live]');b.disabled=!quizNow;$('lqn').hidden=!quizNow||kept('quiz')===quizNow.id;
  $('lqt').textContent=quizNow?String(quizNow.title||'Last hour quiz').slice(0,60):'Last hour quiz';
  $('lqs').textContent=quizNow?'Covers play up to '+new Date(quizNow.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',timeZone:'Australia/Melbourne'})+(kept('score-'+quizNow.id)?'. You got '+kept('score-'+quizNow.id):''):'First one arrives about an hour into play, then roughly every hour'}
-const BASICS=[
- ['How many balls are in an over?',['Six','Four','Eight','Ten'],'An over is six legal balls from one bowler. Then someone else bowls from the other end.'],
- ['How many players does each side have on the field when bowling?',['11','9','13','15'],'The bowling side has 11: a bowler, a wicketkeeper and nine fielders.'],
- ['A batter is out for a “duck”. How many runs did they make?',['None','One','Ten','Fifty'],'A duck means out for zero. It is short for “duck’s egg”, because an egg looks like a 0.'],
- ['The ball flies over the boundary without bouncing. How many runs?',['Six','Four','Three','Eight'],'Over the rope on the full is six. If it bounces or rolls there first, it’s four.'],
- ['What is a maiden over?',['An over with no runs off the bowler','The first over of the day','An over with a wicket in it','A bowler’s first ever over'],'A maiden is a full over where the bowler gives away no runs.'],
- ['What is a hat-trick?',['Three wickets in three balls by one bowler','Three sixes in a row','Three catches by one player','Winning three Tests'],'A bowler takes a hat-trick by getting three batters out with consecutive balls.'],
- ['What does “stumps” mean at the end of the day?',['Play has finished for the day','The match is over','It is time for tea','The pitch is being changed'],'The three wooden posts are stumps, and they’re pulled out when play ends. So “stumps” also means close of play.'],
- ['How many batters must be out to end an innings in the usual way?',['10','11','9','12'],'Batters bat in pairs, so when 10 of the 11 are out, the last one has no partner.'],
- ['Who stands behind the stumps wearing big gloves?',['The wicketkeeper','The slip','The umpire','The non-striker'],'The wicketkeeper catches balls the batter misses or edges.'],
- ['A batter reaches 100 runs. What is it called?',['A century','A maiden','A double','A session'],'A hundred, or century, is a big achievement. Batters usually raise their bat to the crowd.'],
- ['What does LBW stand for?',['Leg before wicket','Long ball wide','Last batter waiting','Left bat wins'],'It’s when the ball hits the batter’s body, usually the leg, and would have gone on to hit the stumps. A few other conditions apply.'],
- ['When is a new ball normally available in a Test?',['After 80 overs','After 20 overs','After every wicket','After each session'],'After 80 overs the bowling captain can take a new ball, which usually moves and bounces more.']];
 const replay=(t,s,f)=>{gm.innerHTML=`<p class="big">${esc(t)}</p><p>${esc(s)}</p><button class="go" id="ga">Play again</button>`;$('ga').onclick=f};
 function rounds(list,end,extra=()=>''){let n=0,ok=0;const go=()=>{const x=list[n],op=mix(x.o);
   gm.innerHTML=`<p class="sm">Question ${n+1} of ${list.length}, ${ok} right</p>${extra(x)}<p class="q">${esc(x.q)}</p><div class="o">${op.map((t,i)=>`<button data-i="${i}">${esc(t)}</button>`).join('')}</div><div id="fb" aria-live="polite"></div>`;
@@ -532,10 +536,18 @@ function rounds(list,end,extra=()=>''){let n=0,ok=0;const go=()=>{const x=list[n
    $('fb').innerHTML=`<p><b>${right?'That’s right.':'Not this time.'}</b> ${esc(x.w)}</p><button class="go" style="margin-top:10px;width:100%" id="nx">${n+1<list.length?'Next':'See score'}</button>`;$('nx').onclick=()=>{n++;n<list.length?go():end(ok,list.length)};$('nx').scrollIntoView({block:'nearest'})}};go()}
 const verdict=(k,n)=>k===n?'Perfect. You could be in the commentary box.':k>=n*.6?'Good going. You’re getting the hang of it.':'Every one you missed is one you know now.';
 const SPOT=['wicketkeeper','first slip','gully','point','cover','mid-off','mid-on','midwicket','square leg','fine leg','third','long-off','long-on','deep midwicket','short leg'];
+const noGame=()=>{gm.innerHTML='<p>The game didn’t load. Check your signal and refresh the page.</p>'};
 const GAME={
  live(){if(!quizNow)return;const q=quizNow;kept('quiz',q.id);quizCard();$('pt2').textContent='Last hour quiz';
   rounds(q.questions.map(x=>({q:String(x.q),o:x.options.map(String),a:String(x.options[x.answer]),w:String(x.why)})),(k,n)=>{kept('score-'+q.id,k+' out of '+n);quizCard();replay(k+' out of '+n,verdict(k,n)+' AI wrote this quiz, so the odd slip is possible.',GAME.live)})},
- basics(){$('pt2').textContent='Cricket basics';rounds(mix(BASICS).slice(0,5).map(([q,o,w])=>({q,o,a:o[0],w})),(k,n)=>replay(k+' out of '+n,verdict(k,n),GAME.basics))},
+ room(){$('pt2').textContent='Quiz room';const B=window.QUIZBANK;if(!B){gm.innerHTML='<p>The questions didn’t load. Check your signal and refresh the page.</p>';return}
+  const CAT={all:'Everything',rules:'Rules',lingo:'Cricket talk',mcg:'The MCG',legends:'Legends'},LV={0:'Mixed',1:'Easy',2:'Medium',3:'Hard'},NUM={5:'5',10:'10',15:'15',20:'20'};let o={c:'all',l:'0',n:'5'};try{o={...o,...JSON.parse(kept('room')||'{}')}}catch{}
+  const pool=()=>B.filter(x=>(o.c==='all'||x.c===o.c)&&(o.l==='0'||x.l===+o.l)),row=(k,t,m)=>`<fieldset><legend>${t}</legend><div class="chips">${Object.entries(m).map(([v,l])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${l}</button>`).join('')}</div></fieldset>`;
+  const menu=()=>{const n=pool().length,q=Math.min(n,+o.n),b=kept(`room-${o.c}-${o.l}`);gm.innerHTML=row('c','Topic',CAT)+row('l','Level',LV)+row('n','Questions',NUM)+`<p class="sm">${q<+o.n?`There are ${n} questions for that choice, so you’ll get all of them. `:''}${b?`Your best here is ${b}%.`:''}</p><button class="go" id="gs">Start ${q} questions</button>`;
+   $('gs').onclick=()=>{kept('room',JSON.stringify(o));rounds(mix(pool()).slice(0,+o.n),(k,m)=>{const pc=Math.round(k/m*100),key=`room-${o.c}-${o.l}`,rec=pc>(+kept(key)||0);if(rec)kept(key,pc);replay(k+' out of '+m,`${CAT[o.c]}, ${LV[o.l].toLowerCase()}. ${verdict(k,m)}${rec&&k?' That’s your best here.':''}`,GAME.room)},x=>`<p class="sm">${CAT[x.c]}, ${LV[x.l].toLowerCase()}</p>`)}};
+  gm.onclick=e=>{const b=e.target.closest('[data-k]');if(b){o[b.dataset.k]=b.dataset.v;menu()}};menu()},
+ bowl(){$('pt2').textContent='You’re the bowler';if(!window.bowlGame)return noGame();bowlGame(gm,{av,best:()=>{try{return JSON.parse(kept('bowl'))}catch{return null}},save:v=>{kept('bowl',JSON.stringify(v));bestLine()},again:GAME.bowl})},
+ capt(){$('pt2').textContent='Captain’s challenge';if(!window.captainGame)return noGame();captainGame(gm,{best:()=>+kept('capt')||0,save:v=>{kept('capt',v);bestLine()},again:GAME.capt})},
  spot(){$('pt2').textContent='Name that position';const far=(a,b)=>Math.hypot(POS[a][0]-POS[b][0],POS[a][1]-POS[b][1])>70;
   rounds(mix(SPOT).slice(0,6).map(a=>({q:'What is the yellow fielder’s position?',a,o:[a,...mix(SPOT.filter(b=>b!==a&&far(a,b))).slice(0,3)],w:JOB[a]})),(k,n)=>replay(k+' out of '+n,verdict(k,n),GAME.spot),
    x=>`<svg class="mini" viewBox="0 0 400 560" role="img" aria-label="Cricket field with one fielder marked"><ellipse cx="200" cy="280" rx="198" ry="278" fill="#4fa548"/><ellipse cx="200" cy="280" rx="186" ry="266" fill="none" stroke="#fff" stroke-width="3"/><rect x="180" y="190" width="40" height="212" fill="#d9c48a"/><g font-family="Barlow,sans-serif" font-size="24" font-weight="600" fill="#08261b"><circle cx="200" cy="226" r="13" fill="#fff"/><text x="222" y="234">Batter</text><circle cx="172" cy="404" r="13" fill="#d3222f"/><text x="194" y="430">Bowler</text></g><circle cx="${POS[x.a][0]}" cy="${POS[x.a][1]}" r="21" fill="#f3c63f" stroke="#08261b" stroke-width="5"/></svg><p class="sm">Shown for a right-handed batter.</p>`)},
@@ -557,10 +569,10 @@ const GAME={
     if(now-hitAt>1300){if(balls>=12||out>=3){cancelAnimationFrame(frame);const best=Math.max(runs,+kept('bat')||0),rec=runs>(+kept('bat')||0);kept('bat',best);bestLine();replay(runs+(runs===1?' run':' runs'),`${out} out from ${balls} balls. ${rec?'A new personal best!':'Your best is '+best+'.'}`,GAME.bat)}else bowl()}}};
   svg.onpointerdown=e=>{e.preventDefault();swing()};svg.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();swing()}};
   head();note2('TAP','Tap to start. Then tap as each ball reaches the yellow ring.');cancelAnimationFrame(frame);frame=requestAnimationFrame(step)}};
-const bestLine=()=>{const w=kept('swipe');if(w)$('sbest').textContent='Swipe to hit, then decide whether to run. Your best: '+w;const b=kept('bat');if(b)$('bbest').textContent='Tap in time to hit 12 balls. Your best: '+b};
+const bestLine=()=>{let o;try{o=JSON.parse(kept('bowl'))}catch{}if(o)$('obest').textContent='Swipe to bowl, then throw to run them out. Your best: '+o.txt;const k=+kept('capt');if(k)$('cbest').textContent=`Watch an over, then set your own field. Your best: ${k} ${k===1?'star':'stars'}`;const w=kept('swipe');if(w)$('sbest').textContent='Swipe to hit, then decide whether to run. Your best: '+w;const b=kept('bat');if(b)$('bbest').textContent='Tap in time to hit 12 balls. Your best: '+b};
 document.querySelector('.games').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;GAME[b.dataset.g]();if(!pd.open)pd.showModal();pd.scrollTop=0;
  if(b.dataset.g==='bat'){cancelAnimationFrame(frame);GAME.bat()}});
-$('px').onclick=()=>pd.close();pd.addEventListener('close',()=>{cancelAnimationFrame(frame);gm.innerHTML=''});quizCard();bestLine();
+$('px').onclick=()=>pd.close();pd.addEventListener('close',()=>{cancelAnimationFrame(frame);gm.innerHTML='';gm.onclick=null});quizCard();bestLine();
 
 /* prediction polls */
 let pollList=[],votes={},pollsOn=false,votedAt=0;
