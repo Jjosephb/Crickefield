@@ -49,7 +49,7 @@ status: the state of play, under 60 characters. asOf: the over or time the sourc
 nzXI: New Zealand's 11 names once announced, else [].
 innings: every innings of THIS match in order, the current one last, or [] if play has not begun. overs looks like "12.3".
 fieldNow: where the fielders stand, taken only from what ball-by-ball commentary or live blogs say about the most recent overs. Look for lines such as "three slips and a gully", "short leg is in", "long-on goes back", "caught at midwicket" or "through the gap at cover". over: the over it describes. bowler: who was bowling. slips: how many slips, or -1 if not stated. positions: each position a source says had a fielder, using the closest allowed position name (backward point is point, deep third is third, long leg stays long leg), with the player's surname only if a source names him there. Never add a position just because it is usual. style: what the commentary shows, else unknown. clue: under 15 words, in your own words, on what was said. sure: high if stated for the current over, medium if within about 5 overs, else low. If nothing is said: slips -1, positions [], style unknown, clue empty.
-call: 4 to 7 sentences for a radio caller to speak, in your own original words, warm and vivid but strictly factual. Never copy commentary and never name a real commentator.
+call: 4 to 7 sentences for a radio caller to speak, in your own original words, warm and vivid but strictly factual. Never copy commentary and never name a real commentator. Talk only about the cricket: never mention scorecards, data, sources, searching, or what you could not find or verify.
 guide: for someone who knows almost nothing about cricket. now: 2 or 3 short sentences on what is happening and who is on top. why: 1 or 2 sentences on why it matters. watch: one thing to look for next, as a possibility and never a prediction. terms: 1 to 3 cricket words you used, each explained in one plain sentence.
 sources: the https links you relied on. Put links only here. Every other field is read aloud, so write plain text with no links, citations or markdown.`;
 
@@ -200,6 +200,9 @@ try {
     if (card.striker && card.status) r.status = card.status;
   }
   for (const k of ['status', 'asOf', 'guide', 'call']) r[k] = plain(r[k]);
+  // Listeners should never hear about the machinery.
+  const shop = /\b(scorecard|supplied|provided figures|the data|sources?|web ?(page|site|search)?|verif(y|ied)|could(n.t| not) (find|confirm)|unable to|independently)\b/i;
+  const lines = r.call.filter(x => !shop.test(x)); if (lines.length) r.call = lines;
   const bad = sound(r);
   if (bad) note = 'Rejected: ' + bad;
   else if (!r.found) note = 'No score found';
