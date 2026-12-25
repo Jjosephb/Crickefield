@@ -10,6 +10,7 @@ A live cartoon field map for the 2026 Boxing Day Test, explained for people new 
 ## Set up
 
 1. Settings > Secrets and variables > Actions > New repository secret. Name `OPENAI_API_KEY`.
+   Optional: add `CRICKETDATA_KEY` from cricketdata.org the same way for official scores.
 2. Import this repo in Vercel. No settings to change.
 3. Actions > Update the match > Run workflow sends an update straight away.
 
