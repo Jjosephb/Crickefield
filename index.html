@@ -5,6 +5,11 @@
 <title>Boxing Day field</title>
 <meta name="description" content="Live cartoon field map for the Boxing Day Test, with scores, player stats and plain-English explanations.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Cricket field">
+<meta name="theme-color" content="#0c3325">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:dark;--stand:#0c3325;--deep:#08261b;--panel:#124431;--line:#2c6650;--ink:#fbfaf3;--soft:#bdd6c8;--ball:#d3222f;--gold:#f3c63f}
@@ -45,7 +50,7 @@ body:not(.edit) .pl{touch-action:auto}
   <div class="row" style="margin-top:6px"><span id="score"></span><span id="ov"></span></div>
   <div class="mid" id="mid"></div>
   <div id="balls"></div>
-  <div id="live"><span id="livenote">Getting the latest…</span><button id="preview" class="mine" aria-pressed="false">See viewer page</button></div>
+  <div id="live"><span id="livenote">Getting the latest…</span><button id="add" hidden>Add to home screen</button><button id="preview" class="mine" aria-pressed="false">See viewer page</button></div>
 </div></header>
 
 <style>
@@ -609,6 +614,24 @@ function phoneVoice(){if(!('speechSynthesis'in window))return null;const sy=spee
   for(const l of ls){if(me!==job)return;cap(l.text);await new Promise(k=>{keep=new SpeechSynthesisUtterance(l.text);keep.lang='en-AU';if(pick)keep.voice=pick;keep.onend=keep.onerror=k;sy.speak(keep)})}}}}
 tts=phoneVoice();
 window.claude?.use?.('tts').then(t=>{if(!t)return;tts=t;t.onLine(({id})=>{const n=+String(id).slice(1);if(lines[n])cap(lines[n])})});
+}
+</script>
+<script>
+// Add to home screen: the phone's own prompt where there is one, otherwise the steps for that phone.
+{const $=i=>document.getElementById(i),b=$('add'),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1),droid=/Android/.test(ua);
+const inApp=/TikTok|musical_ly|Bytedance|Instagram|FBAN|FBAV|Snapchat|; wv\)/i.test(ua)||(ios&&!/Safari\//.test(ua));
+let ask=null;
+b.hidden=!!window.claude||matchMedia('(display-mode: standalone)').matches||!!navigator.standalone||!(ios||droid);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(!window.claude)b.hidden=false});
+addEventListener('appinstalled',()=>{b.hidden=true;ask=null});
+b.onclick=async()=>{
+ if(ask){const a=ask;ask=null;a.prompt();const c=await a.userChoice.catch(()=>null);if(c?.outcome==='accepted')b.hidden=true;return}
+ const steps=inApp?['Tap the menu in the corner of this screen (three dots, or a share arrow).',`Choose <b>Open in ${ios?'Safari':'Chrome'}</b> or <b>Open in browser</b>.`,'Tap <b>Add to home screen</b> again there.']
+  :ios?['Tap the <b>Share</b> button, the square with an arrow. On newer iPhones, tap the three dots first.','Scroll down and tap <b>Add to Home Screen</b>.','Tap <b>Add</b>.']
+  :['Tap the <b>three dots</b> in the corner of your browser.','Tap <b>Add to Home screen</b> or <b>Install app</b>.','Tap <b>Install</b> or <b>Add</b>.'];
+ $('pt2').textContent='Add to home screen';
+ $('gm').innerHTML=`${inApp?'<p>This app’s built-in browser can’t add it, so open the page in your normal browser first.</p>':''}<ol style="margin:0;padding-left:22px;display:grid;gap:10px">${steps.map(x=>`<li>${x}</li>`).join('')}</ol><p>It opens like an app and still updates by itself.</p>`;
+ if(!$('play').open)$('play').showModal()};
 }
 </script>
 <!-- Visitor counts, shown in Vercel. Does nothing until Web Analytics is switched on there. -->
