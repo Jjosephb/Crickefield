@@ -210,7 +210,7 @@ details .in{display:grid;gap:12px;padding-bottom:14px}
   <h2>Caption transcript</h2>
   <div id="log"></div>
 </section>
-<p class="note">Australia career figures: Wikipedia, to 31 October 2026. New Zealand: cricket.com.au, 8 December 2026, before this series, with Santner's averages from Wikipedia. Avatars are cartoons, not likenesses. Scores, commentary and explanations are found and written by AI about every five minutes, so they can be late or wrong. Poll votes are anonymous. An unofficial fan page, not affiliated with Cricket Australia, New Zealand Cricket or any broadcaster.</p>
+<p class="note">Australia career figures: Wikipedia, to 31 October 2026. New Zealand: cricket.com.au, 8 December 2026, before this series, with Santner's averages from Wikipedia. Avatars are cartoons, not likenesses. Scores, commentary and explanations are found and written by AI about every five minutes, so they can be late or wrong. Poll votes are anonymous, and visits are counted without cookies. An unofficial fan page, not affiliated with Cricket Australia, New Zealand Cricket or any broadcaster.</p>
 </div>
 </main>
 
@@ -611,5 +611,8 @@ tts=phoneVoice();
 window.claude?.use?.('tts').then(t=>{if(!t)return;tts=t;t.onLine(({id})=>{const n=+String(id).slice(1);if(lines[n])cap(lines[n])})});
 }
 </script>
+<!-- Visitor counts, shown in Vercel. Does nothing until Web Analytics is switched on there. -->
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
