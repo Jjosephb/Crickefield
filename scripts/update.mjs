@@ -45,8 +45,10 @@ innings: every innings of THIS match in order, the current one last, or [] if pl
 field: only fielders whose position a source states now. Usually [].
 call: 4 to 7 sentences for a radio caller to speak, in your own original words, warm and vivid but strictly factual. Never copy commentary and never name a real commentator.
 guide: for someone who knows almost nothing about cricket. now: 2 or 3 short sentences on what is happening and who is on top. why: 1 or 2 sentences on why it matters. watch: one thing to look for next, as a possibility and never a prediction. terms: 1 to 3 cricket words you used, each explained in one plain sentence.
-sources: the https links you relied on.`;
+sources: the https links you relied on. Put links only here. Every other field is read aloud, so write plain text with no links, citations or markdown.`;
 
+// Spoken and shown as plain text, so no links or citation marks
+const plain = v => typeof v === 'string' ? v.replace(/\s*\(?\[([^\]]*)\]\(https?:[^)]*\)\)?/g, '').replace(/https?:\/\/\S+/g, '').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+([.,])/g, '$1').trim() : Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v;
 const balls = o => { const [a, b] = String(o).split('.'); return (Number(a) || 0) * 6 + Math.min(5, Number(b) || 0); };
 const total = r => (r?.innings || []).reduce((t, i) => t + balls(i.overs), 0);
 function sound(r) {
@@ -77,11 +79,26 @@ async function feed() {
   if (!process.env.CRICKETDATA_KEY) return null;
   try {
     if (!next.match) {
-      const m = ((await hit('currentMatches?offset=0')) || []).find(m => {
-        const t = (m.teams || []).map(side);
-        return /test/i.test(m.matchType || '') && t.includes('AUS') && t.includes('NZ') && !/women/i.test(m.name || '') && /^2026-12-2[5-9]|^2026-12-30/.test(m.date || '');
-      });
+      const ours = m => {
+        const t = m.teams?.length ? m.teams.map(side) : String(m.name || '').split(/ vs? /i).map(side);
+        return /test/i.test(`${m.matchType || ''} ${m.name || ''}`) && t.includes('AUS') && t.includes('NZ') && !/women/i.test(m.name || '') && /^2026-12-(2[5-9]|30)/.test(m.date || m.dateTimeGMT || '');
+      };
+      const now = (await hit('currentMatches?offset=0')) || [];
+      let m = now.find(ours);
+      console.log(`CricketData: ${now.length} current matches`);
+      if (!m && next.hits < 60) {
+        // Not in the current list yet, so look it up through the series fixtures.
+        const all = (await hit('series?offset=0&search=' + encodeURIComponent('New Zealand tour of Australia'))) || [];
+        const tour = all.find(x => /new zealand/i.test(x.name) && /australia/i.test(x.name) && /2026/.test(`${x.name} ${x.startDate}`) && !/women|australia tour of/i.test(x.name));
+        console.log(`CricketData: series ${tour ? tour.name : 'not found among ' + all.slice(0, 8).map(x => x.name).join('; ')}`);
+        if (tour) {
+          const list = (await hit('series_info?id=' + encodeURIComponent(tour.id)))?.matchList || [];
+          m = list.find(ours);
+          if (!m) console.log('CricketData: fixtures ' + list.map(x => `${x.name} ${x.date}`).join('; ').slice(0, 600));
+        }
+      }
       if (!m) { console.log('CricketData: connected, match not listed yet'); return null; }
+      console.log('CricketData: found ' + m.name);
       next.match = m.id;
     }
     const d = await hit('match_scorecard?id=' + encodeURIComponent(next.match));
@@ -120,6 +137,7 @@ try {
     r.found = true; r.innings = card.innings;
     r.bowler = card.innings.at(-1).bowling.find(b => /\.[1-5]/.test(b.overs))?.name || r.bowler;
   }
+  for (const k of ['status', 'asOf', 'guide', 'call']) r[k] = plain(r[k]);
   const bad = sound(r);
   if (bad) note = 'Rejected: ' + bad;
   else if (!r.found) note = 'No score found';
