@@ -563,7 +563,7 @@ $('px').onclick=()=>pd.close();pd.addEventListener('close',()=>{cancelAnimationF
 let pollList=[],votes={},pollsOn=false,votedAt=0;
 const voter=()=>{let v=kept('voter');if(!/^[0-9a-f-]{36}$/.test(v||'')){v=crypto.randomUUID();kept('voter',v)}return v};
 let picks={};try{picks=JSON.parse(kept('picks')||'{}')||{}}catch{}
-async function tally(){if(!pollList.length)return drawPolls();const t=Date.now();try{const q=await fetch('/api/vote');if(!q.ok)return;const d=await q.json();if(votedAt>t-12e3){for(const k in d.votes||{})votes[k]??=d.votes[k]}else votes=d.votes||{};pollsOn=!!d.on}catch{}drawPolls()}
+function tally(d){if(Date.now()-votedAt<3e4){for(const k in d.votes||{})votes[k]??=d.votes[k]}else votes=d.votes||{};if(d.pollsOn||!pollsOn)pollsOn=!!d.pollsOn;drawPolls()}
 function drawPolls(){$('polls').hidden=!pollsOn||!pollList.length;if($('polls').hidden)return;
  const mine=pollList.filter(p=>p.done&&picks[p.id]!==undefined),hit=mine.filter(p=>picks[p.id]===p.answer);
  for(const p of mine)if(!picks['_'+p.id]){picks['_'+p.id]=1;kept('calls',(+kept('calls')||0)+1);if(picks[p.id]===p.answer)kept('right',(+kept('right')||0)+1);kept('picks',JSON.stringify(picks))}
@@ -581,10 +581,10 @@ $('pollbox').addEventListener('click',async e=>{const b=e.target.closest('button
 let polling=false;
 async function start(){if(polling||document.hidden)return;polling=true;
  try{const q=await fetch('/api/state');if(!q.ok)throw 0;const d=await q.json();down='';
-  takeQuiz(d?.quiz);pollList=(Array.isArray(d?.polls)?d.polls:[]).filter(p=>p&&p.id&&Array.isArray(p.options));tally();if(d?.r&&d.id!==seen){seen=d.id;liveAt=Number(d.at)||0;S=fresh();apply(d.r)}}
+  takeQuiz(d?.quiz);pollList=(Array.isArray(d?.polls)?d.polls:[]).filter(p=>p&&p.id&&Array.isArray(p.options));tally(d||{});if(d?.r&&d.id!==seen){seen=d.id;liveAt=Number(d.at)||0;S=fresh();apply(d.r)}}
  catch{down='No connection. Showing the last update.'}
  polling=false;note()}
-setInterval(start,45e3);document.addEventListener('visibilitychange',start);
+setInterval(start,6e4);document.addEventListener('visibilitychange',start);
 
 draw();lines=[intro()];cap(lines[0]);setInterval(()=>{$('fix').textContent=clock();note()},3e4);
 start().catch(()=>{down='Live updates are unavailable. Reopen the page to try again.';note()});
