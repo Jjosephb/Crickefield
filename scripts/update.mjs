@@ -2,6 +2,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { polls } from '../lib/polls.mjs';
 import { score } from '../lib/espn.js';
+import { hours } from '../lib/hours.mjs';
 
 const CAP = Number(process.env.DAILY_CAP || 100);
 const MODEL = process.env.OPENAI_MODEL || 'gpt-6.1-terra';
@@ -13,9 +14,9 @@ const TRY = process.env.TRY_QUIZ === 'true'; // prints a sample quiz, saves noth
 const now = new Date(Number(process.env.TEST_NOW) || Date.now());
 const mel = new Date(now.getTime() + 11 * 3600e3); // Melbourne daylight time
 const day = mel.toISOString().slice(0, 10), mins = mel.getUTCHours() * 60 + mel.getUTCMinutes();
-const playing = day >= '2026-12-26' && day <= '2026-12-30' && mins >= 540 && mins <= 1090; // 9am to 6:10pm
-const early = mins < 625;            // before 10:25am, only every half hour
-const ballsBowled = playing && mins >= 630; // CricketData waits for the 10:30am start
+const today = hours(now.getTime());
+const playing = today.updates;       // from five minutes before play until 6:10pm
+const ballsBowled = playing && mins >= today.start;
 const quit = m => { console.log(m); process.exit(0); };
 
 if (!playing && !manual && !TRY) quit('Outside playing hours, nothing to do.');
@@ -24,7 +25,6 @@ if (!process.env.OPENAI_API_KEY) quit('::warning::Add the OPENAI_API_KEY secret 
 let old = {};
 try { old = JSON.parse(await readFile(FILE, 'utf8')); } catch {}
 const used = old.day === day ? old.used || 0 : 0;
-if (early && !manual && old.day === day && now - (old.tried || 0) < 27 * 60e3) quit('Before play, updating every half hour. Not due yet.');
 if (used >= CAP && !TRY && process.env.TRY_FIELD !== 'true') quit(`::warning::Daily cap of ${CAP} reached.`);
 
 const POS = ['first slip','second slip','third slip','gully','point','cover','extra cover','mid-off','mid-on','midwicket','short midwicket','square leg','backward square leg','fine leg','third','deep point','deep cover','long-off','long-on','deep midwicket','deep square leg','long leg','short leg','silly point','leg slip'];
