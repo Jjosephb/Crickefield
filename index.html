@@ -364,12 +364,12 @@ function setPos(id,q){(S.custom[cur().bo]??={})[id]=q;save();drawField()}
 
 /* scoreboard */
 let starts={2:600};
-const first=d=>starts[d]||630,told=d=>{const v=first(d);return Math.floor(v/60)+(v%60?':'+String(v%60).padStart(2,'0'):'')+'am'};
+const playAt=d=>starts[d]||630,playSays=d=>{const v=playAt(d);return Math.floor(v/60)+(v%60?':'+String(v%60).padStart(2,'0'):'')+'am'};
 // Between days: which day is next, or 0 while play or updates are on.
-function resting(){const now=Date.now();for(let d=1;d<=5;d++){const m=(now-MS(25+d))/6e4;if(m<first(d)-5)return d;if(m<=1125)return 0}return 0}
+function resting(){const now=Date.now();for(let d=1;d<=5;d++){const m=(now-MS(25+d))/6e4;if(m<playAt(d)-5)return d;if(m<=1125)return 0}return 0}
 const MS=n=>Date.UTC(2026,11,n)-11*36e5;
 function clock(){const now=Date.now();for(let d=1;d<=5;d++){const m=(now-MS(25+d))/6e4;if(m>=1440)continue;
- const day='Day '+d;return m<first(d)?day+', first ball '+told(d):m<750?day+', morning session':m<790?day+', lunch':m<910?day+', afternoon session':m<930?day+', tea':m<1080?day+', evening session':day+', stumps'}return'Match over'}
+ const day='Day '+d;return m<playAt(d)?day+', first ball '+playSays(d):m<750?day+', morning session':m<790?day+', lunch':m<910?day+', afternoon session':m<930?day+', tea':m<1080?day+', evening session':day+', stumps'}return'Match over'}
 function draw(){seat();const i=cur(),bs=B(i,i.s||'x'),bn=B(i,i.n||'x'),bw=W(i,i.bo);
  $('fix').textContent=clock();
  $('score').textContent=`${i.t} ${sc(i)}`;$('ov').textContent=ovs(i.b)+' overs';
@@ -520,7 +520,7 @@ async function flush(){if(sending){again=true;return}const b=body();if(b===sent)
  catch(e){down=e?.code==='revoked'||e?.code==='not_granted'?'Live sharing has stopped. Reopen the page.':'Not sent yet. Trying again…';if(!/revoked|not_granted|invalid/.test(e?.code||''))setTimeout(push,5e3)}
  sending=false;note();if(again){again=false;push()}}
 function ago(){const m=Math.floor((Date.now()-liveAt)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':'over a day ago'}
-function note(){const n=host?0:resting();$('livenote').textContent=down||(n&&n>1?'Updates are paused overnight. Back for Day '+n+' at '+told(n)+'.':liveAt?(host?'':'Live. Updated ')+ago():host?'You are the host. Nothing sent yet.':'Updates start just before play, at 10:30am.')}
+function note(){const n=host?0:resting();$('livenote').textContent=down||(n&&n>1?'Updates are paused overnight. Back for Day '+n+' at '+playSays(n)+'.':liveAt?(host?'':'Live. Updated ')+ago():host?'You are the host. Nothing sent yet.':'Updates start just before play, at 10:30am.')}
 function take(d){if(!d?.s||d.s.v!==1||!Array.isArray(d.s.inn))return;
  S=structuredClone(d.s);liveAt=Number(d.at)||0;down='';
  const c=d.said||{},ls=(Array.isArray(c.lines)?c.lines:[]).map(String),fresh1=seen&&c.id!==seen;seen=c.id||'-';said={id:c.id||'',lines:ls,pop:String(c.pop||'')};
