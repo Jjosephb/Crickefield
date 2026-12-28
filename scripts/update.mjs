@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { polls } from '../lib/polls.mjs';
 import { score } from '../lib/espn.js';
 import { hours } from '../lib/hours.mjs';
+import { words } from '../lib/words.mjs';
 
 const CAP = Number(process.env.DAILY_CAP || 100);
 const MODEL = process.env.OPENAI_MODEL || 'gpt-6.1-terra';
@@ -133,7 +134,7 @@ async function feed() {
 }
 // First choice: the free score feed the page itself uses. CricketData is the backup.
 async function free() {
-  if (!ballsBowled) return null;
+  if (!playing && !manual) return null;
   const s = await score().catch(() => null);
   console.log('Score feed: ' + (s ? `${s.innings.length} innings, ${s.innings.at(-1).team} ${s.innings.at(-1).wickets}/${s.innings.at(-1).runs}` : 'nothing usable'));
   return s;
@@ -220,7 +221,19 @@ try {
     if (quizDue && goodQuiz(quiz)) { next.quiz = { id: next.id, at: now.getTime(), balls: total(r), title: quiz.title, questions: quiz.questions }; note += ' + new quiz'; }
     else if (quizDue) note += ' (quiz rejected, will retry)';
   }
-} catch (e) { note = '::warning::' + String(e.message).replace(/sk-[\w-]+/g, '(key)'); }
+} catch (e) {
+  note = '::warning::' + String(e.message).replace(/sk-[\w-]+/g, '(key)');
+  if (/answered (401|402|403|429)/.test(note)) next.used = used; // refused, so nothing was spent
+  // No AI? Keep the score, captions and polls moving from the scorecard alone.
+  if (card?.innings?.length && !TRY) try {
+    const r = words(card), bad = sound(r);
+    if (bad) throw new Error(bad);
+    next.setting = setting(r, old.setting); r.setting = next.setting;
+    next.r = r; next.id = now.getTime().toString(36); next.at = now.getTime(); next.behind = 0;
+    next.polls = polls(r, old.polls, now.getTime());
+    note += ' Used plain captions from the scorecard instead.';
+  } catch (x) { note += ' Plain captions failed: ' + x.message; }
+}
 await mkdir('live', { recursive: true });
 await writeFile(FILE, JSON.stringify(next));
 console.log(note, `(${next.used} of ${CAP} today)`);
