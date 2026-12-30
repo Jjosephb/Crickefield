@@ -6,7 +6,7 @@ import { hours } from '../lib/hours.mjs';
 import { words } from '../lib/words.mjs';
 
 const CAP = Number(process.env.DAILY_CAP || 100);
-const MODEL = process.env.OPENAI_MODEL || 'gpt-6.1-terra';
+const MODEL = process.env.OPENAI_MODEL || 'gpt-5-mini';
 const BASE = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
 const FILE = 'live/live.json';
 const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
